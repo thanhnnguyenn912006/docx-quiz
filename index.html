@@ -227,6 +227,10 @@
       flex-wrap: wrap;
     }
 
+    .btn-menu-toggle {
+      display: none;
+    }
+
     .stats-row {
       display: flex;
       flex-wrap: wrap;
@@ -467,7 +471,45 @@
       opacity: 0.72;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
+      .container { padding: 14px 12px 48px; }
+      .topbar-inner { padding: 8px 12px 6px; }
+      .topbar-row { gap: 8px; }
+      .quiz-title {
+        font-size: 0.94rem;
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .btn-menu-toggle {
+        display: inline-flex;
+        flex: 0 0 auto;
+        padding: 5px 10px;
+        font-size: 0.84rem;
+      }
+      .topbar-actions {
+        display: none;
+        flex-basis: 100%;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        gap: 6px;
+      }
+      .topbar-actions.is-open {
+        display: flex;
+      }
+      .topbar-actions .btn {
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+      .stats-row {
+        margin-top: 6px;
+        gap: 6px;
+        font-size: 0.78rem;
+      }
+      .stat-pill { padding: 2px 8px; }
+      .progress-track { margin-top: 6px; height: 3px; }
       .q-card { padding: 14px; }
       .opt-btn { padding: 10px 12px; }
     }
@@ -494,7 +536,8 @@
       <div class="topbar-inner">
         <div class="topbar-row">
           <h1 id="quiz-title" class="quiz-title"></h1>
-          <div class="topbar-actions">
+          <button id="btn-menu" class="btn btn-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-actions" aria-label="Mở menu tùy chọn">⋯ Tùy chọn</button>
+          <div id="topbar-actions" class="topbar-actions">
             <button id="btn-next-unanswered" class="btn hidden" type="button">Câu chưa làm</button>
             <button id="btn-shuffle" class="btn" type="button">Trộn đề</button>
             <button id="btn-retry-wrong" class="btn btn-warn hidden" type="button"></button>
@@ -1353,6 +1396,9 @@
       const summaryHeading = document.getElementById('summary-heading');
       const summaryScore = document.getElementById('summary-score');
       const summaryDetail = document.getElementById('summary-detail');
+      const topbar = document.querySelector('.topbar');
+      const btnMenu = document.getElementById('btn-menu');
+      const topbarActions = document.getElementById('topbar-actions');
       const btnNextUnanswered = document.getElementById('btn-next-unanswered');
       const btnShuffle = document.getElementById('btn-shuffle');
       const btnRetryWrong = document.getElementById('btn-retry-wrong');
@@ -1598,7 +1644,13 @@
         questionList.replaceChildren(frag);
       }
 
+      function closeMobileMenu() {
+        topbarActions.classList.remove('is-open');
+        btnMenu.setAttribute('aria-expanded', 'false');
+      }
+
       function handleJumpNextUnanswered() {
+        closeMobileMenu();
         if (!currentState) return;
         const pos = findNextUnansweredIndex(currentState, lastJumpedPos);
         if (pos < 0 || !cardEls[pos]) return;
@@ -1612,6 +1664,7 @@
       }
 
       function handleShuffle() {
+        closeMobileMenu();
         if (!currentState) return;
         const s = getQuizStats(currentState);
         if (
@@ -1631,6 +1684,7 @@
       }
 
       function handleRetryWrong() {
+        closeMobileMenu();
         if (!currentState) return;
         if (!retryWrongQuestions(currentState)) return;
         saveQuizState(currentState, currentFallbackTitle);
@@ -1639,6 +1693,7 @@
       }
 
       function handleResetAll() {
+        closeMobileMenu();
         if (!currentState) return;
         resetQuiz(currentState);
         saveQuizState(currentState, currentFallbackTitle);
@@ -1647,6 +1702,7 @@
       }
 
       async function handleFile(file) {
+        closeMobileMenu();
         if (!file) return;
         clearErrors();
         try {
@@ -1695,6 +1751,22 @@
       fileInput.addEventListener('change', () => {
         const file = fileInput.files && fileInput.files[0];
         handleFile(file);
+      });
+
+      btnMenu.addEventListener('click', () => {
+        const opened = topbarActions.classList.toggle('is-open');
+        btnMenu.setAttribute('aria-expanded', opened ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (topbarActions.classList.contains('is-open') && !topbar.contains(e.target)) {
+          closeMobileMenu();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && topbarActions.classList.contains('is-open')) {
+          closeMobileMenu();
+          btnMenu.focus();
+        }
       });
 
       btnNextUnanswered.addEventListener('click', handleJumpNextUnanswered);

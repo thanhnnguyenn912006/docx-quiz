@@ -889,3 +889,10 @@ test('index.html defines automatic dark mode media query', () => {
   const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
   assert.match(html, /@media\s*\(prefers-color-scheme:\s*dark\)/);
 });
+
+test('index.html includes collapsible mobile topbar menu for narrow screens', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.match(html, /id="btn-menu"[^>]*aria-controls="topbar-actions"/);
+  assert.match(html, /id="topbar-actions"/);
+  assert.match(html, /@media\s*\(max-width:\s*640px\)/);
+});
