@@ -599,3 +599,72 @@ test('selectAnswer returns ungraded without affecting score when correctIndices 
     status: 'wrong',
   });
 });
+
+test('ignores invisible paragraph mark <w:pPr><w:rPr><w:b/> on non-list options', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const docx = makeDocxBuffer([
+    p(r('Câu 1. Không có đáp án bôi đậm nhưng dính bold ở dấu đoạn?')),
+    p(r('A. Lựa chọn 1'), '<w:rPr><w:b/></w:rPr>'),
+    p(r('B. Lựa chọn 2')),
+    p(r('C. Lựa chọn 3')),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.deepEqual(quiz.questions[0].correctIndices, []);
+  assert.ok(quiz.questions[0].warning);
+});
+
+test('does not misclassify technical stem tokens (H.264, G.711) as options on <w:numPr> or A./B. questions', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr>';
+  const docx = makeDocxBuffer([
+    p(r('Câu 1: So sánh hai chuẩn sau:')),
+    p(r('H.264 dùng cho video.')),
+    p(r('G.711 dùng cho thoại.')),
+    p(r('Cả hai đều là chuẩn nén đa phương tiện', '<w:b/>'), numPr),
+    p(r('Cả hai đều là giao thức định tuyến'), numPr),
+    p(r('Câu 2: Xét giao thức bảo mật:')),
+    p(r('H.264 không phải giao thức mã hóa.')),
+    p(r('A. Đúng', '<w:b/>')),
+    p(r('B. Sai')),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions[0].prompt, 'So sánh hai chuẩn sau:\nH.264 dùng cho video.\nG.711 dùng cho thoại.');
+  assert.equal(quiz.questions[0].options.length, 2);
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+
+  assert.equal(quiz.questions[1].prompt, 'Xét giao thức bảo mật:\nH.264 không phải giao thức mã hóa.');
+  assert.deepEqual(
+    quiz.questions[1].options.map((o) => o.label),
+    ['A', 'B']
+  );
+  assert.deepEqual(quiz.questions[1].correctIndices, [0]);
+});
+
+test('does not split a <w:numPr> option starting with "Câu 1 và Câu 2..." into a new question', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr>';
+  const docx = makeDocxBuffer([
+    p(r('Câu 10: Chọn khẳng định đúng:')),
+    p(r('Phương án thứ nhất'), numPr),
+    p(r('Phương án thứ hai'), numPr),
+    p(r('Câu 1 và Câu 2 đều đúng', '<w:b/>'), numPr),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions.length, 1);
+  assert.equal(quiz.questions[0].options.length, 3);
+  assert.equal(quiz.questions[0].options[2].text, 'Câu 1 và Câu 2 đều đúng');
+  assert.deepEqual(quiz.questions[0].correctIndices, [2]);
+});
+
+test('places #quiz-error inside sticky .topbar so file-switch errors remain visible when scrolled', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  const headerMatch = html.match(/<header class="topbar">([\s\S]*?)<\/header>/);
+  assert.ok(headerMatch, 'index.html must contain sticky <header class="topbar">');
+  assert.match(headerMatch[1], /id="quiz-error"/);
+});

@@ -222,6 +222,12 @@
       text-align: left;
     }
 
+    .topbar .banner-error {
+      margin: 10px 0 2px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+
     .banner-warn {
       background: var(--warn-bg);
       border-color: var(--warn-border);
@@ -397,11 +403,11 @@
         <div class="progress-track" aria-hidden="true">
           <div id="progress-fill" class="progress-fill"></div>
         </div>
+        <div id="quiz-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
       </div>
     </header>
 
     <main class="container">
-      <div id="quiz-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
       <div id="quiz-warnings" class="banner banner-warn hidden" role="status"></div>
       <div id="question-list" class="question-list"></div>
     </main>
@@ -696,7 +702,7 @@
         const pStyleEl = pPr && firstChild(pPr, 'pStyle');
         const pStyleId = pStyleEl ? getAttr(pStyleEl, 'val') : null;
         const pRPr = pPr && firstChild(pPr, 'rPr');
-        const listMarkerBold = Boolean(pRPr && resolveEffectiveBold(pRPr, pStyleId));
+        const listMarkerBold = isListItem && resolveEffectiveBold(pRPr, pStyleId);
 
         let segments = [];
         let firstVisualLine = true;
@@ -831,10 +837,21 @@
       const explicitMatches = blockLines.map((l) => matchOptionPrefix(l));
       const explicitCount = explicitMatches.filter(Boolean).length;
       const listCount = blockLines.filter((l) => l.isListItem).length;
+      const explicitOnListCount = blockLines.filter(
+        (l, i) => l.isListItem && Boolean(explicitMatches[i])
+      ).length;
+      const useListMode =
+        (listCount >= 2 && explicitOnListCount < listCount) ||
+        (explicitCount === 0 && listCount >= 1 && blockLines[blockLines.length - 1].isListItem);
       const rawOptions = [];
 
-      if (explicitCount >= 2 || (explicitCount === 1 && blockLines.length === 1)) {
-        for (let i = 0; i < blockLines.length; i++) {
+      if (!useListMode && (explicitCount >= 2 || (explicitCount === 1 && blockLines.length === 1))) {
+        const firstAIdx = explicitMatches.findIndex((m) => m && m.label === 'A');
+        const startIdx = firstAIdx > 0 ? firstAIdx : 0;
+        for (let i = 0; i < startIdx; i++) {
+          promptLines.push(blockLines[i].text);
+        }
+        for (let i = startIdx; i < blockLines.length; i++) {
           const m = explicitMatches[i];
           if (m) {
             rawOptions.push(makeOptionFromLine(blockLines[i], m.label, m.body, m.bodyStart));
@@ -844,7 +861,7 @@
             appendContinuationToOption(rawOptions[rawOptions.length - 1], blockLines[i]);
           }
         }
-      } else if (listCount >= 2 || (listCount >= 1 && blockLines[blockLines.length - 1].isListItem)) {
+      } else if (useListMode) {
         for (const line of blockLines) {
           if (line.isListItem) {
             const label = String.fromCharCode(65 + rawOptions.length);
@@ -911,7 +928,9 @@
 
       for (const line of lines) {
         const qm = line.text.match(QUESTION_RE);
-        if (qm) {
+        const isQuestionHeader =
+          qm && !(line.isListItem && !/^Câu\s*\d+\s*[.:)\-]/i.test(line.text));
+        if (isQuestionHeader) {
           current = { number: qm[1], initialPrompt: qm[2].trim(), lines: [] };
           blocks.push(current);
         } else if (current) {
