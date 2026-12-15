@@ -4,8 +4,408 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trắc nghiệm từ file Word (.docx)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-border: #16a34a;
+      --ok-text: #15803d;
+      --err-bg: #fee2e2;
+      --err-border: #dc2626;
+      --err-text: #b91c1c;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    button:focus-visible,
+    .dropzone:focus-within {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    /* Landing / Import */
+    .import-wrap {
+      max-width: 560px;
+      margin: 56px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      text-align: center;
+    }
+
+    .import-wrap h1 {
+      margin: 0 0 8px;
+      font-size: 1.45rem;
+    }
+
+    .import-wrap p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 36px 20px;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .dropzone-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { background: #f1f5f9; }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* Sticky Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .topbar-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 12px 16px 10px;
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quiz-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      flex: 1 1 260px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .stat-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .stat-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .stat-pill.err { background: var(--err-bg); color: var(--err-text); }
+
+    .progress-track {
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.2s ease;
+    }
+
+    /* Banners */
+    .banner {
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+    }
+
+    .banner-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+      margin-top: 16px;
+      text-align: left;
+    }
+
+    .banner-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .banner-warn ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    /* Question Cards */
+    .question-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .q-num {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .q-status {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .q-status.ok { color: var(--ok-text); }
+    .q-status.err { color: var(--err-text); }
+    .q-status.warn { color: var(--warn-text); }
+
+    .q-prompt {
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: pre-line;
+      margin-bottom: 14px;
+    }
+
+    .q-note {
+      font-size: 0.86rem;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .opt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .opt-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-label {
+      flex: 0 0 auto;
+      font-weight: 700;
+      min-width: 22px;
+    }
+
+    .opt-text {
+      flex: 1 1 auto;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .opt-tag {
+      flex: 0 0 auto;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+
+    .opt-btn.is-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .opt-btn.is-wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .opt-btn.is-dimmed {
+      opacity: 0.72;
+    }
+
+    @media (max-width: 600px) {
+      .q-card { padding: 14px; }
+      .opt-btn { padding: 10px 12px; }
+    }
+  </style>
 </head>
 <body>
+  <input id="file-input" class="hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+
+  <section id="import-view" class="container">
+    <div class="import-wrap">
+      <h1>Trắc nghiệm từ file Word (.docx)</h1>
+      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> có đáp án đúng <strong>in đậm</strong> để tạo bài quiz chấm đúng/sai ngay trên từng câu. Chạy hoàn toàn offline trên máy bạn.</p>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả file docx">
+        <div class="dropzone-title">Kéo thả file .docx vào đây</div>
+        <div class="dropzone-sub">hoặc bấm nút bên dưới để chọn file từ máy</div>
+        <span class="btn btn-primary">Chọn file .docx</span>
+      </div>
+      <div id="import-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="quiz-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-row">
+          <h1 id="quiz-title" class="quiz-title"></h1>
+          <div class="topbar-actions">
+            <button id="btn-reset" class="btn" type="button">Làm lại</button>
+            <button id="btn-change-file" class="btn btn-primary" type="button">Chọn file khác</button>
+          </div>
+        </div>
+        <div class="stats-row" aria-live="polite">
+          <span id="stat-progress" class="stat-pill"></span>
+          <span id="stat-correct" class="stat-pill ok"></span>
+          <span id="stat-wrong" class="stat-pill err"></span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="quiz-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
+      <div id="quiz-warnings" class="banner banner-warn hidden" role="status"></div>
+      <div id="question-list" class="question-list"></div>
+    </main>
+  </section>
   <script>
     'use strict';
 
@@ -565,6 +965,290 @@
     async function parseDocxBuffer(arrayBuffer, parseXmlFn = defaultParseXml) {
       const { documentXml, stylesXml } = await extractDocxXml(arrayBuffer);
       return parseDocxXml(documentXml, stylesXml, parseXmlFn);
+    }
+
+    function createQuizState(quizDoc) {
+      return {
+        quiz: quizDoc,
+        answers: new Map(),
+      };
+    }
+
+    function selectAnswer(state, questionIdx, optionIdx) {
+      const question = state.quiz.questions[questionIdx];
+      if (!question || optionIdx < 0 || optionIdx >= question.options.length) {
+        return { changed: false, status: 'ungraded' };
+      }
+      if (question.correctIndices.length === 0) {
+        return { changed: false, status: 'ungraded' };
+      }
+      if (state.answers.has(questionIdx)) {
+        return { changed: false, status: 'locked' };
+      }
+      state.answers.set(questionIdx, optionIdx);
+      const isCorrect = question.correctIndices.includes(optionIdx);
+      return { changed: true, status: isCorrect ? 'correct' : 'wrong' };
+    }
+
+    function getQuizStats(state) {
+      const questions = state.quiz.questions;
+      let gradable = 0;
+      let correct = 0;
+      let wrong = 0;
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        if (q.correctIndices.length > 0) gradable++;
+        if (state.answers.has(i)) {
+          if (q.correctIndices.includes(state.answers.get(i))) correct++;
+          else wrong++;
+        }
+      }
+      return {
+        total: questions.length,
+        gradable,
+        answered: state.answers.size,
+        correct,
+        wrong,
+      };
+    }
+
+    function resetQuiz(state) {
+      state.answers.clear();
+    }
+
+    function initApp() {
+      const fileInput = document.getElementById('file-input');
+      const importView = document.getElementById('import-view');
+      const quizView = document.getElementById('quiz-view');
+      const dropzone = document.getElementById('dropzone');
+      const importError = document.getElementById('import-error');
+      const quizError = document.getElementById('quiz-error');
+      const quizTitle = document.getElementById('quiz-title');
+      const statProgress = document.getElementById('stat-progress');
+      const statCorrect = document.getElementById('stat-correct');
+      const statWrong = document.getElementById('stat-wrong');
+      const progressFill = document.getElementById('progress-fill');
+      const quizWarnings = document.getElementById('quiz-warnings');
+      const questionList = document.getElementById('question-list');
+      const btnReset = document.getElementById('btn-reset');
+      const btnChangeFile = document.getElementById('btn-change-file');
+
+      let currentState = null;
+
+      function showError(message) {
+        const target = quizView.classList.contains('hidden') ? importError : quizError;
+        target.textContent = message;
+        target.classList.remove('hidden');
+      }
+
+      function clearErrors() {
+        importError.classList.add('hidden');
+        importError.textContent = '';
+        quizError.classList.add('hidden');
+        quizError.textContent = '';
+      }
+
+      function updateStats() {
+        if (!currentState) return;
+        const s = getQuizStats(currentState);
+        statProgress.textContent =
+          s.gradable === s.total
+            ? `Đã làm: ${s.answered} / ${s.total}`
+            : `Đã làm: ${s.answered} / ${s.gradable} (Tổng ${s.total} câu)`;
+        statCorrect.textContent = `Đúng: ${s.correct}`;
+        statWrong.textContent = `Sai: ${s.wrong}`;
+        const pct = s.gradable > 0 ? Math.round((s.answered / s.gradable) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+      }
+
+      function applyCardResult(card, question, chosenIdx, status) {
+        const statusEl = card.querySelector('.q-status');
+        const buttons = card.querySelectorAll('.opt-btn');
+
+        if (status === 'ungraded') {
+          statusEl.textContent = 'Không có đáp án in đậm';
+          statusEl.className = 'q-status warn';
+          return;
+        }
+
+        if (status === 'correct') {
+          statusEl.textContent = '✓ Chính xác';
+          statusEl.className = 'q-status ok';
+        } else {
+          statusEl.textContent = '✗ Sai';
+          statusEl.className = 'q-status err';
+        }
+
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          const tag = btn.querySelector('.opt-tag');
+          const isRightOption = question.correctIndices.includes(idx);
+          if (idx === chosenIdx && status === 'correct') {
+            btn.classList.add('is-correct');
+            tag.textContent = '✓ Đúng';
+          } else if (idx === chosenIdx && status === 'wrong') {
+            btn.classList.add('is-wrong');
+            tag.textContent = '✗ Sai';
+          } else if (isRightOption) {
+            btn.classList.add('is-correct');
+            tag.textContent = '✓ Đáp án đúng';
+          } else {
+            btn.classList.add('is-dimmed');
+          }
+        });
+      }
+
+      function renderQuiz(state, fallbackTitle) {
+        currentState = state;
+        clearErrors();
+        importView.classList.add('hidden');
+        quizView.classList.remove('hidden');
+
+        quizTitle.textContent = state.quiz.title || fallbackTitle;
+        updateStats();
+
+        quizWarnings.replaceChildren();
+        if (state.quiz.warnings.length > 0) {
+          const heading = document.createElement('strong');
+          heading.textContent = 'Lưu ý khi đọc file:';
+          const ul = document.createElement('ul');
+          for (const w of state.quiz.warnings) {
+            const li = document.createElement('li');
+            li.textContent = w;
+            ul.appendChild(li);
+          }
+          quizWarnings.append(heading, ul);
+          quizWarnings.classList.remove('hidden');
+        } else {
+          quizWarnings.classList.add('hidden');
+        }
+
+        const frag = document.createDocumentFragment();
+        state.quiz.questions.forEach((question, qIdx) => {
+          const card = document.createElement('article');
+          card.className = 'q-card';
+
+          const head = document.createElement('div');
+          head.className = 'q-head';
+
+          const numBadge = document.createElement('span');
+          numBadge.className = 'q-num';
+          numBadge.textContent = `Câu ${question.number}`;
+
+          const statusEl = document.createElement('span');
+          statusEl.className = 'q-status';
+
+          head.append(numBadge, statusEl);
+          card.appendChild(head);
+
+          const promptEl = document.createElement('div');
+          promptEl.className = 'q-prompt';
+          promptEl.textContent = question.prompt;
+          card.appendChild(promptEl);
+
+          if (question.warning) {
+            const note = document.createElement('div');
+            note.className = 'q-note';
+            note.textContent =
+              question.correctIndices.length === 0
+                ? 'Câu này không có đáp án in đậm trong file nên không chấm điểm được.'
+                : question.warning;
+            card.appendChild(note);
+          }
+
+          const optList = document.createElement('div');
+          optList.className = 'opt-list';
+
+          question.options.forEach((opt, optIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'opt-btn';
+
+            const labelEl = document.createElement('span');
+            labelEl.className = 'opt-label';
+            labelEl.textContent = `${opt.label}.`;
+
+            const textEl = document.createElement('span');
+            textEl.className = 'opt-text';
+            textEl.textContent = opt.text;
+
+            const tagEl = document.createElement('span');
+            tagEl.className = 'opt-tag';
+
+            btn.append(labelEl, textEl, tagEl);
+            btn.addEventListener('click', () => {
+              const res = selectAnswer(currentState, qIdx, optIdx);
+              if (res.status === 'locked') return;
+              applyCardResult(card, question, optIdx, res.status);
+              updateStats();
+            });
+            optList.appendChild(btn);
+          });
+
+          card.appendChild(optList);
+          frag.appendChild(card);
+        });
+
+        questionList.replaceChildren(frag);
+      }
+
+      async function handleFile(file) {
+        if (!file) return;
+        clearErrors();
+        try {
+          const buffer = await file.arrayBuffer();
+          const quizDoc = await parseDocxBuffer(buffer);
+          const fallbackTitle = file.name.replace(/\.docx$/i, '');
+          renderQuiz(createQuizState(quizDoc), fallbackTitle);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } catch (err) {
+          showError(err && err.message ? err.message : 'Không đọc được file .docx.');
+        } finally {
+          fileInput.value = '';
+        }
+      }
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('is-dragover');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        handleFile(file);
+      });
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files && fileInput.files[0];
+        handleFile(file);
+      });
+
+      btnReset.addEventListener('click', () => {
+        if (!currentState) return;
+        resetQuiz(currentState);
+        renderQuiz(currentState, quizTitle.textContent);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      btnChangeFile.addEventListener('click', () => {
+        fileInput.click();
+      });
+    }
+
+    if (typeof document !== 'undefined') {
+      initApp();
     }
   </script>
 </body>

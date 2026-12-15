@@ -496,3 +496,106 @@ test('parses questions inside Word tables, fallback plain lines without A. or nu
   const emptyDocx = makeDocxBuffer(p(r('Tài liệu này không có câu trắc nghiệm nào.')));
   await assert.rejects(() => app.parseDocxBuffer(emptyDocx, parseXml), /Không tìm thấy câu hỏi/i);
 });
+
+test('selectAnswer grades right and wrong immediately, locks answered question, and ignores repeat clicks', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Demo',
+    questions: [
+      {
+        number: '1',
+        prompt: 'Q1',
+        options: [
+          { label: 'A', text: 'Right' },
+          { label: 'B', text: 'Wrong' },
+        ],
+        correctIndices: [0],
+        warning: null,
+      },
+      {
+        number: '2',
+        prompt: 'Q2',
+        options: [
+          { label: 'A', text: 'Wrong' },
+          { label: 'B', text: 'Right' },
+        ],
+        correctIndices: [1],
+        warning: null,
+      },
+    ],
+    warnings: [],
+  });
+
+  const first = structuredClone(app.selectAnswer(state, 0, 0));
+  assert.deepEqual(first, { changed: true, status: 'correct' });
+
+  const repeat = structuredClone(app.selectAnswer(state, 0, 1));
+  assert.deepEqual(repeat, { changed: false, status: 'locked' });
+
+  const second = structuredClone(app.selectAnswer(state, 1, 0));
+  assert.deepEqual(second, { changed: true, status: 'wrong' });
+
+  const stats = structuredClone(app.getQuizStats(state));
+  assert.deepEqual(stats, {
+    total: 2,
+    gradable: 2,
+    answered: 2,
+    correct: 1,
+    wrong: 1,
+  });
+});
+
+test('selectAnswer returns ungraded without affecting score when correctIndices is empty, and resetQuiz clears all progress', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Demo',
+    questions: [
+      {
+        number: '1',
+        prompt: 'Gradable',
+        options: [
+          { label: 'A', text: 'Right' },
+          { label: 'B', text: 'Wrong' },
+        ],
+        correctIndices: [0],
+        warning: null,
+      },
+      {
+        number: '2',
+        prompt: 'Ungraded',
+        options: [
+          { label: 'A', text: 'One' },
+          { label: 'B', text: 'Two' },
+        ],
+        correctIndices: [],
+        warning: 'Không nhận diện được đáp án in đậm trong file.',
+      },
+    ],
+    warnings: [],
+  });
+
+  const ungraded = structuredClone(app.selectAnswer(state, 1, 0));
+  assert.deepEqual(ungraded, { changed: false, status: 'ungraded' });
+
+  app.selectAnswer(state, 0, 0);
+  assert.deepEqual(structuredClone(app.getQuizStats(state)), {
+    total: 2,
+    gradable: 1,
+    answered: 1,
+    correct: 1,
+    wrong: 0,
+  });
+
+  app.resetQuiz(state);
+  assert.deepEqual(structuredClone(app.getQuizStats(state)), {
+    total: 2,
+    gradable: 1,
+    answered: 0,
+    correct: 0,
+    wrong: 0,
+  });
+  assert.deepEqual(structuredClone(app.selectAnswer(state, 0, 1)), {
+    changed: true,
+    status: 'wrong',
+  });
+});
