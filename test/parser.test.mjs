@@ -200,3 +200,299 @@ test('extractDocxXml rejects non-ZIP, OLE2 .doc, truncated ZIP, encrypted ZIP, a
   const missingDoc = buildZipBuffer([{ name: 'other.txt', content: 'hello' }]);
   await assert.rejects(() => app.extractDocxXml(missingDoc), /word\/document\.xml/i);
 });
+
+// Minimal XML DOM adapter for Node unit tests matching browser DOMParser's
+// localName / nodeType / childNodes / attributes / textContent interface.
+function createTestDomParser() {
+  const decodeEntities = (s) =>
+    s
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&amp;/g, '&');
+
+  function makeElement(rawTag, rawAttrs) {
+    const colon = rawTag.indexOf(':');
+    const localName = colon >= 0 ? rawTag.slice(colon + 1) : rawTag;
+    const attributes = [];
+    const attrRe = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    let m;
+    while ((m = attrRe.exec(rawAttrs)) !== null) {
+      const name = m[1];
+      const val = decodeEntities(m[2] ?? m[3] ?? '');
+      const c = name.indexOf(':');
+      attributes.push({
+        name,
+        localName: c >= 0 ? name.slice(c + 1) : name,
+        value: val,
+      });
+    }
+    const el = {
+      nodeType: 1,
+      tagName: rawTag,
+      localName,
+      attributes,
+      childNodes: [],
+      getAttribute(name) {
+        const found = attributes.find((a) => a.name === name);
+        return found ? found.value : null;
+      },
+      get textContent() {
+        return this.childNodes.map((n) => n.textContent).join('');
+      },
+    };
+    return el;
+  }
+
+  return function parseXml(xmlStr) {
+    const cleaned = xmlStr
+      .replace(/<\?[\s\S]*?\?>/g, '')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    const root = { nodeType: 9, childNodes: [], documentElement: null };
+    const stack = [root];
+    const tokenRe = /<(\/?)([^\s/>]+)([^>]*?)(\/?)>|([^<]+)/g;
+    let m;
+    while ((m = tokenRe.exec(cleaned)) !== null) {
+      const parent = stack[stack.length - 1];
+      if (m[5] !== undefined) {
+        const text = decodeEntities(m[5]);
+        parent.childNodes.push({ nodeType: 3, textContent: text });
+      } else if (m[1] === '/') {
+        if (stack.length > 1) stack.pop();
+      } else {
+        const el = makeElement(m[2], m[3] || '');
+        parent.childNodes.push(el);
+        if (parent === root && !root.documentElement) {
+          root.documentElement = el;
+        }
+        if (m[4] !== '/') {
+          stack.push(el);
+        }
+      }
+    }
+    return root;
+  };
+}
+
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+function makeDocxBuffer(bodyInnerXml, stylesXml = null) {
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}"><w:body>${bodyInnerXml}</w:body></w:document>`;
+  const entries = [{ name: 'word/document.xml', content: documentXml }];
+  if (stylesXml) {
+    entries.push({ name: 'word/styles.xml', content: stylesXml });
+  }
+  return buildZipBuffer(entries);
+}
+
+const p = (runsXml, pPrXml = '') =>
+  `<w:p>${pPrXml ? `<w:pPr>${pPrXml}</w:pPr>` : ''}${runsXml}</w:p>`;
+const r = (text, rPrXml = '') =>
+  `<w:r>${rPrXml ? `<w:rPr>${rPrXml}</w:rPr>` : ''}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+
+test('parses title, standard Câu N. with A./B./C./D., missing space B.Text, leading space, and 3-option questions', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const docx = makeDocxBuffer([
+    p(r('CÂU HỎI TRẮC NGHIỆM MÔN BẢO MẬT', '<w:b/>')),
+    p(r('Câu 1. An toàn máy tính là gì?')),
+    p(r('A. Là tập hợp các công cụ bảo vệ dữ liệu', '<w:b/>')),
+    p(r('B.Nghiên cứu phương pháp bảo vệ')),
+    p(r('C. Là bảo vệ máy tính khỏi Virus.')),
+    p(r(' D. Là những phần mềm chống Hacker.')),
+    p(r('Câu 8. Tấn công bị động là?')),
+    p(r('A. Do thám đường truyền')),
+    p(r('B. Thay đổi luồng dữ liệu')),
+    p(r('D. Giả danh thực thể khác', '<w:b w:val="true"/>')),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.title, 'CÂU HỎI TRẮC NGHIỆM MÔN BẢO MẬT');
+  assert.equal(quiz.questions.length, 2);
+  assert.equal(quiz.questions[0].number, '1');
+  assert.equal(quiz.questions[0].prompt, 'An toàn máy tính là gì?');
+  assert.deepEqual(
+    quiz.questions[0].options.map((o) => o.label),
+    ['A', 'B', 'C', 'D']
+  );
+  assert.equal(quiz.questions[0].options[1].text, 'Nghiên cứu phương pháp bảo vệ');
+  assert.equal(quiz.questions[0].options[3].text, 'Là những phần mềm chống Hacker.');
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+  assert.equal(quiz.questions[0].warning, null);
+
+  assert.equal(quiz.questions[1].number, '8');
+  assert.deepEqual(
+    quiz.questions[1].options.map((o) => o.label),
+    ['A', 'B', 'D']
+  );
+  assert.deepEqual(quiz.questions[1].correctIndices, [2]);
+  assert.deepEqual(quiz.warnings, []);
+});
+
+test('parses Word <w:numPr> auto-numbered options, multi-line Câu 102 prompt, <w:br/> soft breaks, and XML entities', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr>';
+  const docx = makeDocxBuffer([
+    p(r('Câu 84: Trong thuật toán MD5 thì Mi, Ki , &lt;&lt;&lt;s lần lượt là?')),
+    p(r('Khối 64-bit'), numPr),
+    p(r('Khối 32-bit, &lt;&lt;&lt;s là xoay trái s bit', '<w:b/>'), numPr),
+    p(r('   ')),
+    p(r('Câu 102: Trong hệ mật mã RSA:')),
+    p(r('Chọn p,q là hai số nguyên tố lớn.')),
+    p(r('Tính n=p*q, Phi n= (p-1)*(q-1).')),
+    p(r('Chọn e phải thoả mãn điều kiện:')),
+    p(r('1&lt;e&lt; Phi(n), e và Phi(n) nguyên tố cùng nhau.', '<w:b/>'), numPr),
+    p(r('1&lt;e&lt; n, e và Phi(n) nguyên tố cùng nhau.'), numPr),
+    p(r('1&lt;e&lt; p'), numPr),
+    p(r('1&lt;e&lt; q'), numPr),
+    p(
+      r('Câu 103: Soft break?') +
+        '<w:r><w:br/></w:r>' +
+        r('A. Sai') +
+        '<w:r><w:br/></w:r>' +
+        r('B. Đúng', '<w:b/>')
+    ),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions.length, 3);
+  assert.equal(quiz.questions[0].prompt, 'Trong thuật toán MD5 thì Mi, Ki , <<<s lần lượt là?');
+  assert.equal(quiz.questions[0].options[1].text, 'Khối 32-bit, <<<s là xoay trái s bit');
+  assert.deepEqual(quiz.questions[0].correctIndices, [1]);
+
+  assert.equal(
+    quiz.questions[1].prompt,
+    [
+      'Trong hệ mật mã RSA:',
+      'Chọn p,q là hai số nguyên tố lớn.',
+      'Tính n=p*q, Phi n= (p-1)*(q-1).',
+      'Chọn e phải thoả mãn điều kiện:',
+    ].join('\n')
+  );
+  assert.equal(quiz.questions[1].options.length, 4);
+  assert.equal(
+    quiz.questions[1].options[0].text,
+    '1<e< Phi(n), e và Phi(n) nguyên tố cùng nhau.'
+  );
+  assert.deepEqual(quiz.questions[1].correctIndices, [0]);
+
+  assert.equal(quiz.questions[2].number, '103');
+  assert.equal(quiz.questions[2].options.length, 2);
+  assert.deepEqual(quiz.questions[2].correctIndices, [1]);
+});
+
+test('resolves bold from styles.xml basedOn chain, explicit w:val="0" off-override, bCs, bold-only A. prefix, bold prefix on all + short body, and listMarkerBold', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="${W_NS}">
+  <w:style w:type="paragraph" w:styleId="BaseBold">
+    <w:rPr><w:b/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ChildBold">
+    <w:basedOn w:val="BaseBold"/>
+  </w:style>
+  <w:style w:type="character" w:styleId="StrongChar">
+    <w:rPr><w:b w:val="1"/></w:rPr>
+  </w:style>
+</w:styles>`;
+
+  const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="5"/></w:numPr>';
+  const docx = makeDocxBuffer(
+    [
+      // Q1: style inheritance + explicit w:val="0" turns bold OFF
+      p(r('Câu 1. Kế thừa style?')),
+      p(r('A. Bị tắt đậm', '<w:b w:val="0"/>'), '<w:pStyle w:val="ChildBold"/>'),
+      p(r('B. Đậm qua style'), '<w:pStyle w:val="ChildBold"/>'),
+      p(r('C. Không đậm', '<w:b w:val="false"/>')),
+      // Q2: bold only on A. prefix
+      p(r('Câu 2. Chỉ in đậm chữ cái?')),
+      p(r('A. ', '<w:b/>') + r('Đáp án đúng')),
+      p(r('B. ') + r('Đáp án sai')),
+      // Q3: ALL prefixes A./B./C. are bold, only single-digit body "2" is bold (like Câu 30)
+      p(r('Câu 30. Mã hóa cổ điển có mấy phương pháp?')),
+      p(r('A. ', '<w:b/>') + r('2', '<w:b/>')),
+      p(r('B. ', '<w:b/>') + r('3')),
+      p(r('C. ', '<w:b/>') + r('4')),
+      // Q4: auto-list marker bold (<w:pPr><w:rPr><w:b/>) + character style + bCs
+      p(r('Câu 4. Marker bold?')),
+      p(r('Sai'), numPr),
+      p(r('Đúng nhờ marker'), numPr + '<w:rPr><w:b/></w:rPr>'),
+      p(r('Câu 5. Character style / bCs?')),
+      p(r('A. Thường')),
+      p(r('B. Qua char style', '<w:rStyle w:val="StrongChar"/>')),
+      p(r('Câu 6. Chỉ bCs?')),
+      p(r('A. Thường')),
+      p(r('B. Đậm bCs', '<w:bCs/>')),
+    ].join(''),
+    stylesXml
+  );
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.deepEqual(quiz.questions[0].correctIndices, [1]);
+  assert.deepEqual(quiz.questions[1].correctIndices, [0]);
+  assert.deepEqual(quiz.questions[2].correctIndices, [0]);
+  assert.deepEqual(quiz.questions[3].correctIndices, [1]);
+  assert.deepEqual(quiz.questions[4].correctIndices, [1]);
+  assert.deepEqual(quiz.questions[5].correctIndices, [1]);
+});
+
+test('handles 0 bold options, all options bolded, and multiple bold options cleanly', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const docx = makeDocxBuffer([
+    p(r('Câu 1. Không có đáp án in đậm?')),
+    p(r('A. Một')),
+    p(r('B. Hai')),
+    p(r('Câu 2. Tất cả đều in đậm?')),
+    p(r('A. Một', '<w:b/>')),
+    p(r('B. Hai', '<w:b/>')),
+    p(r('Câu 3. Có 2 đáp án in đậm?')),
+    p(r('A. Một', '<w:b/>')),
+    p(r('B. Hai')),
+    p(r('C. Ba', '<w:b/>')),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.deepEqual(quiz.questions[0].correctIndices, []);
+  assert.ok(quiz.questions[0].warning);
+  assert.deepEqual(quiz.questions[1].correctIndices, []);
+  assert.ok(quiz.questions[1].warning);
+  assert.deepEqual(quiz.questions[2].correctIndices, [0, 2]);
+  assert.ok(quiz.questions[2].warning);
+  assert.ok(quiz.warnings.some((w) => w.includes('Câu 1') && w.includes('Câu 2')));
+  assert.ok(quiz.warnings.some((w) => w.includes('Câu 3')));
+});
+
+test('parses questions inside Word tables, fallback plain lines without A. or numPr, and throws when 0 questions found', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const tableDocx = makeDocxBuffer(`
+    <w:tbl><w:tr><w:tc>
+      ${p(r('Câu 1. Trong bảng?'))}
+      ${p(r('A. Đúng', '<w:b/>'))}
+      ${p(r('B. Sai'))}
+    </w:tc></w:tr></w:tbl>
+    ${p(r('Câu 2. Dòng thuần không A. không numPr:'))}
+    ${p(r('Dòng đề phụ 1:'))}
+    ${p(r('Lựa chọn 1'))}
+    ${p(r('Lựa chọn 2', '<w:b/>'))}
+    ${p(r('Lựa chọn 3'))}
+    ${p(r('Lựa chọn 4'))}
+  `);
+
+  const quiz = structuredClone(await app.parseDocxBuffer(tableDocx, parseXml));
+  assert.equal(quiz.questions.length, 2);
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+  assert.equal(quiz.questions[1].prompt, 'Dòng thuần không A. không numPr:\nDòng đề phụ 1:');
+  assert.equal(quiz.questions[1].options.length, 4);
+  assert.deepEqual(quiz.questions[1].correctIndices, [1]);
+
+  const emptyDocx = makeDocxBuffer(p(r('Tài liệu này không có câu trắc nghiệm nào.')));
+  await assert.rejects(() => app.parseDocxBuffer(emptyDocx, parseXml), /Không tìm thấy câu hỏi/i);
+});

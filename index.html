@@ -135,6 +135,437 @@
         stylesXml: stylesBytes ? decoder.decode(stylesBytes) : null,
       };
     }
+
+    function childElements(node, localName = null) {
+      const out = [];
+      if (!node || !node.childNodes) return out;
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const ch = node.childNodes[i];
+        if (ch.nodeType === 1 && (!localName || ch.localName === localName)) {
+          out.push(ch);
+        }
+      }
+      return out;
+    }
+
+    function firstChild(node, localName) {
+      if (!node || !node.childNodes) return null;
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const ch = node.childNodes[i];
+        if (ch.nodeType === 1 && ch.localName === localName) return ch;
+      }
+      return null;
+    }
+
+    function getAttr(el, localName) {
+      if (!el || !el.attributes) return null;
+      for (let i = 0; i < el.attributes.length; i++) {
+        const a = el.attributes[i];
+        if (a.localName === localName) return a.value;
+      }
+      return null;
+    }
+
+    function parseToggleVal(el) {
+      if (!el) return undefined;
+      const val = getAttr(el, 'val');
+      if (val === null || val === '') return true;
+      return !['0', 'false', 'off'].includes(val.toLowerCase());
+    }
+
+    function readBoldProp(rPr) {
+      if (!rPr) return undefined;
+      const bEl = firstChild(rPr, 'b');
+      if (bEl) return parseToggleVal(bEl);
+      const bCsEl = firstChild(rPr, 'bCs');
+      if (bCsEl) return parseToggleVal(bCsEl);
+      return undefined;
+    }
+
+    function parseStylesBold(stylesDoc) {
+      const styles = new Map();
+      let docDefaultBold = false;
+      let defaultParagraphStyleId = null;
+
+      if (stylesDoc && stylesDoc.documentElement) {
+        const root = stylesDoc.documentElement;
+        const docDefaults = firstChild(root, 'docDefaults');
+        const rPrDefault = docDefaults && firstChild(docDefaults, 'rPrDefault');
+        const defaultRPr = rPrDefault && firstChild(rPrDefault, 'rPr');
+        if (readBoldProp(defaultRPr) === true) docDefaultBold = true;
+
+        for (const st of childElements(root, 'style')) {
+          const styleId = getAttr(st, 'styleId');
+          if (!styleId) continue;
+          const type = getAttr(st, 'type');
+          const isDef = getAttr(st, 'default');
+          if (type === 'paragraph' && (isDef === '1' || isDef === 'true')) {
+            defaultParagraphStyleId = styleId;
+          }
+          const basedOnEl = firstChild(st, 'basedOn');
+          const rPr = firstChild(st, 'rPr');
+          styles.set(styleId, {
+            basedOn: basedOnEl ? getAttr(basedOnEl, 'val') : null,
+            bold: readBoldProp(rPr),
+          });
+        }
+      }
+
+      function resolveStyleBold(styleId, visited = new Set()) {
+        if (!styleId || visited.has(styleId)) return undefined;
+        visited.add(styleId);
+        const entry = styles.get(styleId);
+        if (!entry) return undefined;
+        if (entry.bold !== undefined) return entry.bold;
+        return resolveStyleBold(entry.basedOn, visited);
+      }
+
+      return function resolveEffectiveBold(runRPr, pStyleId) {
+        const direct = readBoldProp(runRPr);
+        if (direct !== undefined) return direct;
+        const rStyleEl = runRPr && firstChild(runRPr, 'rStyle');
+        const rStyleId = rStyleEl ? getAttr(rStyleEl, 'val') : null;
+        if (rStyleId) {
+          const rBold = resolveStyleBold(rStyleId);
+          if (rBold !== undefined) return rBold;
+        }
+        const pBold = resolveStyleBold(pStyleId || defaultParagraphStyleId);
+        if (pBold !== undefined) return pBold;
+        return docDefaultBold;
+      };
+    }
+
+    function collectParagraphs(container, out = []) {
+      for (const ch of childElements(container)) {
+        if (ch.localName === 'p') {
+          out.push(ch);
+        } else if (ch.localName !== 'del') {
+          collectParagraphs(ch, out);
+        }
+      }
+      return out;
+    }
+
+    function collectRuns(node, out = []) {
+      for (const ch of childElements(node)) {
+        if (ch.localName === 'r') {
+          out.push(ch);
+        } else if (
+          ch.localName === 'hyperlink' ||
+          ch.localName === 'ins' ||
+          ch.localName === 'smartTag' ||
+          ch.localName === 'sdt' ||
+          ch.localName === 'sdtContent'
+        ) {
+          collectRuns(ch, out);
+        }
+      }
+      return out;
+    }
+
+    function buildLogicalLine(segments, isListItem, listMarkerBold) {
+      let rawText = '';
+      const rawBold = [];
+      for (const seg of segments) {
+        for (let i = 0; i < seg.text.length; i++) {
+          rawText += seg.text[i];
+          rawBold.push(seg.bold);
+        }
+      }
+      const trimmedStart = rawText.length - rawText.trimStart().length;
+      const trimmed = rawText.trim();
+      if (!trimmed) return null;
+      const charBold = rawBold.slice(trimmedStart, trimmedStart + trimmed.length);
+      return {
+        text: trimmed,
+        charBold,
+        isListItem,
+        listMarkerBold,
+      };
+    }
+
+    function extractLogicalLines(documentDoc, resolveEffectiveBold) {
+      const root = documentDoc.documentElement;
+      const body = firstChild(root, 'body') || root;
+      const paragraphs = collectParagraphs(body);
+      const lines = [];
+
+      for (const pEl of paragraphs) {
+        const pPr = firstChild(pEl, 'pPr');
+        const isListItem = Boolean(pPr && firstChild(pPr, 'numPr'));
+        const pStyleEl = pPr && firstChild(pPr, 'pStyle');
+        const pStyleId = pStyleEl ? getAttr(pStyleEl, 'val') : null;
+        const pRPr = pPr && firstChild(pPr, 'rPr');
+        const listMarkerBold = Boolean(pRPr && resolveEffectiveBold(pRPr, pStyleId));
+
+        let segments = [];
+        let firstVisualLine = true;
+        const flushLine = () => {
+          const line = buildLogicalLine(
+            segments,
+            firstVisualLine ? isListItem : false,
+            firstVisualLine ? listMarkerBold : false
+          );
+          if (line) lines.push(line);
+          segments = [];
+          firstVisualLine = false;
+        };
+
+        for (const rEl of collectRuns(pEl)) {
+          const rPr = firstChild(rEl, 'rPr');
+          const bold = resolveEffectiveBold(rPr, pStyleId);
+          for (const ch of childElements(rEl)) {
+            if (ch.localName === 't') {
+              const t = ch.textContent || '';
+              if (t) segments.push({ text: t, bold });
+            } else if (ch.localName === 'tab') {
+              segments.push({ text: ' ', bold });
+            } else if (ch.localName === 'noBreakHyphen') {
+              segments.push({ text: '-', bold });
+            } else if (ch.localName === 'br' || ch.localName === 'cr') {
+              flushLine();
+            }
+          }
+        }
+        flushLine();
+      }
+
+      return lines;
+    }
+
+    const QUESTION_RE = /^Câu\s*(\d+)\s*(?:[.:)\-]\s*|\s+|$)([\s\S]*)$/i;
+    const OPTION_PREFIX_RE = /^(?:([A-H])\s*[.):]\s*(.+)|([a-h])\s*[.)]\s+(.+))$/;
+
+    function matchOptionPrefix(line) {
+      const m = line.text.match(OPTION_PREFIX_RE);
+      if (!m) return null;
+      const label = (m[1] || m[3]).toUpperCase();
+      const rawBody = m[2] || m[4];
+      const bodyStart = line.text.length - rawBody.length;
+      return { label, body: rawBody.trim(), bodyStart };
+    }
+
+    function countBoldRange(text, charBold, start, end) {
+      let total = 0;
+      let bold = 0;
+      for (let i = start; i < end; i++) {
+        if (!/\s/.test(text[i])) {
+          total++;
+          if (charBold[i]) bold++;
+        }
+      }
+      return { total, bold };
+    }
+
+    function makeOptionFromLine(line, label, body, bodyStart) {
+      const prefixStats =
+        bodyStart > 0 ? countBoldRange(line.text, line.charBold, 0, bodyStart) : { total: 0, bold: 0 };
+      const bodyStats = countBoldRange(line.text, line.charBold, bodyStart, line.text.length);
+      return {
+        label,
+        text: body,
+        bodyTotal: bodyStats.total,
+        bodyBold: bodyStats.bold,
+        prefixBold: prefixStats.bold > 0,
+        listMarkerBold: line.listMarkerBold,
+      };
+    }
+
+    function appendContinuationToOption(opt, line) {
+      const stats = countBoldRange(line.text, line.charBold, 0, line.text.length);
+      opt.text = opt.text + '\n' + line.text;
+      opt.bodyTotal += stats.total;
+      opt.bodyBold += stats.bold;
+    }
+
+    function detectCorrectIndices(options) {
+      if (options.length === 0) {
+        return { correctIndices: [], warning: 'Không tách được lựa chọn cho câu này.' };
+      }
+
+      let matched = [];
+      for (let i = 0; i < options.length; i++) {
+        const o = options[i];
+        if (o.bodyTotal > 0 && o.bodyBold / o.bodyTotal >= 0.5) {
+          matched.push(i);
+        }
+      }
+
+      if (matched.length === 0) {
+        const prefixMatched = options
+          .map((o, i) => (o.prefixBold ? i : -1))
+          .filter((i) => i >= 0);
+        const markerMatched = options
+          .map((o, i) => (o.listMarkerBold ? i : -1))
+          .filter((i) => i >= 0);
+        const partialMatched = options
+          .map((o, i) => (o.bodyBold > 0 ? i : -1))
+          .filter((i) => i >= 0);
+
+        if (prefixMatched.length > 0 && prefixMatched.length < options.length) {
+          matched = prefixMatched;
+        } else if (markerMatched.length > 0 && markerMatched.length < options.length) {
+          matched = markerMatched;
+        } else if (partialMatched.length > 0 && partialMatched.length < options.length) {
+          matched = partialMatched;
+        }
+      }
+
+      if (matched.length === 0 || matched.length === options.length) {
+        return {
+          correctIndices: [],
+          warning: 'Không nhận diện được đáp án in đậm trong file.',
+        };
+      }
+      if (matched.length > 1) {
+        return {
+          correctIndices: matched,
+          warning: 'Có nhiều hơn 1 đáp án được in đậm trong file.',
+        };
+      }
+      return { correctIndices: matched, warning: null };
+    }
+
+    function buildQuestion(number, initialPrompt, blockLines) {
+      const promptLines = initialPrompt ? [initialPrompt] : [];
+      const explicitMatches = blockLines.map((l) => matchOptionPrefix(l));
+      const explicitCount = explicitMatches.filter(Boolean).length;
+      const listCount = blockLines.filter((l) => l.isListItem).length;
+      const rawOptions = [];
+
+      if (explicitCount >= 2 || (explicitCount === 1 && blockLines.length === 1)) {
+        for (let i = 0; i < blockLines.length; i++) {
+          const m = explicitMatches[i];
+          if (m) {
+            rawOptions.push(makeOptionFromLine(blockLines[i], m.label, m.body, m.bodyStart));
+          } else if (rawOptions.length === 0) {
+            promptLines.push(blockLines[i].text);
+          } else {
+            appendContinuationToOption(rawOptions[rawOptions.length - 1], blockLines[i]);
+          }
+        }
+      } else if (listCount >= 2 || (listCount >= 1 && blockLines[blockLines.length - 1].isListItem)) {
+        for (const line of blockLines) {
+          if (line.isListItem) {
+            const label = String.fromCharCode(65 + rawOptions.length);
+            rawOptions.push(makeOptionFromLine(line, label, line.text, 0));
+          } else if (rawOptions.length === 0) {
+            promptLines.push(line.text);
+          } else {
+            appendContinuationToOption(rawOptions[rawOptions.length - 1], line);
+          }
+        }
+      } else {
+        let optionStart = 0;
+        if (blockLines.length > 4) {
+          for (let i = 0; i < blockLines.length - 2; i++) {
+            if (/[:?]$/.test(blockLines[i].text)) {
+              optionStart = i + 1;
+            }
+          }
+        }
+        for (let i = 0; i < optionStart; i++) {
+          promptLines.push(blockLines[i].text);
+        }
+        for (let i = optionStart; i < blockLines.length; i++) {
+          const label = String.fromCharCode(65 + rawOptions.length);
+          rawOptions.push(makeOptionFromLine(blockLines[i], label, blockLines[i].text, 0));
+        }
+      }
+
+      const { correctIndices, warning } = detectCorrectIndices(rawOptions);
+      return {
+        number,
+        prompt: promptLines.join('\n').trim(),
+        options: rawOptions.map((o) => ({ label: o.label, text: o.text })),
+        correctIndices,
+        warning,
+      };
+    }
+
+    function defaultParseXml(xmlStr) {
+      const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+      if (
+        !doc ||
+        !doc.documentElement ||
+        doc.documentElement.localName === 'parsererror' ||
+        (doc.getElementsByTagName && doc.getElementsByTagName('parsererror').length > 0)
+      ) {
+        throw new Error('Nội dung XML bên trong file .docx bị lỗi.');
+      }
+      return doc;
+    }
+
+    function parseDocxXml(documentXml, stylesXml = null, parseXmlFn = defaultParseXml) {
+      const doc = parseXmlFn(documentXml);
+      if (!doc || !doc.documentElement) {
+        throw new Error('Nội dung XML bên trong file .docx bị lỗi.');
+      }
+      const stylesDoc = stylesXml ? parseXmlFn(stylesXml) : null;
+      const resolveEffectiveBold = parseStylesBold(stylesDoc);
+      const lines = extractLogicalLines(doc, resolveEffectiveBold);
+
+      const titleLines = [];
+      const blocks = [];
+      let current = null;
+
+      for (const line of lines) {
+        const qm = line.text.match(QUESTION_RE);
+        if (qm) {
+          current = { number: qm[1], initialPrompt: qm[2].trim(), lines: [] };
+          blocks.push(current);
+        } else if (current) {
+          current.lines.push(line);
+        } else {
+          titleLines.push(line.text);
+        }
+      }
+
+      if (blocks.length === 0) {
+        throw new Error('Không tìm thấy câu hỏi nào theo định dạng "Câu <số>." trong file.');
+      }
+
+      const questions = blocks.map((b) =>
+        buildQuestion(b.number, b.initialPrompt, b.lines)
+      );
+
+      const missingBold = [];
+      const multiBold = [];
+      const noOptions = [];
+      for (const q of questions) {
+        if (q.options.length === 0) noOptions.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length === 0) missingBold.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length > 1) multiBold.push(`Câu ${q.number}`);
+      }
+
+      const warnings = [];
+      if (missingBold.length > 0) {
+        warnings.push(
+          `Không nhận diện được đáp án in đậm ở ${missingBold.length} câu: ${missingBold.join(', ')}`
+        );
+      }
+      if (multiBold.length > 0) {
+        warnings.push(
+          `Có nhiều đáp án in đậm ở ${multiBold.length} câu: ${multiBold.join(', ')}`
+        );
+      }
+      if (noOptions.length > 0) {
+        warnings.push(
+          `Không tách được lựa chọn ở ${noOptions.length} câu: ${noOptions.join(', ')}`
+        );
+      }
+
+      return {
+        title: titleLines.join(' — '),
+        questions,
+        warnings,
+      };
+    }
+
+    async function parseDocxBuffer(arrayBuffer, parseXmlFn = defaultParseXml) {
+      const { documentXml, stylesXml } = await extractDocxXml(arrayBuffer);
+      return parseDocxXml(documentXml, stylesXml, parseXmlFn);
+    }
   </script>
 </body>
 </html>
