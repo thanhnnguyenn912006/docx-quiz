@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trắc nghiệm từ file Word (.docx)</title>
+</head>
+<body>
+  <script>
+    'use strict';
+
+    // shortcut: ZIP64 (>4GB) and encrypted .docx files are rejected with an error; upgrade if multi-GB or password-protected files are needed.
+    async function inflateRaw(compressed) {
+      try {
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(compressed);
+            controller.close();
+          },
+        }).pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch {
+        throw new Error('File .docx bị hỏng hoặc dữ liệu nén không đọc được.');
+      }
+    }
+
+    async function unzipDocx(arrayBuffer, wantedNames = null) {
+      const bytes = new Uint8Array(arrayBuffer);
+      if (
+        bytes.length >= 4 &&
+        bytes[0] === 0xd0 &&
+        bytes[1] === 0xcf &&
+        bytes[2] === 0x11 &&
+        bytes[3] === 0xe0
+      ) {
+        throw new Error('File là định dạng .doc cũ hoặc .docx có mật khẩu, chưa được hỗ trợ.');
+      }
+      if (bytes.length < 22) {
+        throw new Error('File không phải định dạng .docx hợp lệ.');
+      }
+
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const minEocdOffset = Math.max(0, bytes.length - 65557);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= minEocdOffset; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          const commentLen = view.getUint16(i + 20, true);
+          if (i + 22 + commentLen === bytes.length) {
+            eocdOffset = i;
+            break;
+          }
+        }
+      }
+      if (eocdOffset < 0) {
+        throw new Error('File không phải định dạng .docx hợp lệ.');
+      }
+
+      const entryCount = view.getUint16(eocdOffset + 10, true);
+      const cdSize = view.getUint32(eocdOffset + 12, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      if (
+        entryCount === 0xffff ||
+        cdSize === 0xffffffff ||
+        cdOffset === 0xffffffff
+      ) {
+        throw new Error('File .docx vượt quá giới hạn ZIP chuẩn (ZIP64) nên chưa hỗ trợ.');
+      }
+      if (cdOffset + cdSize > eocdOffset) {
+        throw new Error('File .docx bị hỏng hoặc bị cắt cụt.');
+      }
+
+      const decoder = new TextDecoder('utf-8');
+      const files = new Map();
+      let pos = cdOffset;
+
+      for (let idx = 0; idx < entryCount; idx++) {
+        if (pos + 46 > cdOffset + cdSize || view.getUint32(pos, true) !== 0x02014b50) {
+          throw new Error('File .docx bị hỏng (cấu trúc mục lục ZIP lỗi).');
+        }
+        const flags = view.getUint16(pos + 8, true);
+        const method = view.getUint16(pos + 10, true);
+        const compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localOffset = view.getUint32(pos + 42, true);
+
+        if (pos + 46 + nameLen + extraLen + commentLen > cdOffset + cdSize) {
+          throw new Error('File .docx bị hỏng hoặc không đọc được.');
+        }
+        const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+
+        if (name.endsWith('/')) continue;
+        if (wantedNames && !wantedNames.has(name)) continue;
+
+        if (flags & 0x0001) {
+          throw new Error('File .docx bị mã hóa nên không thể đọc.');
+        }
+        if (method !== 0 && method !== 8) {
+          throw new Error('File .docx dùng kiểu nén không hỗ trợ.');
+        }
+        if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) {
+          throw new Error('File .docx bị hỏng (header nội dung lỗi).');
+        }
+        const localNameLen = view.getUint16(localOffset + 26, true);
+        const localExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+        const dataEnd = dataStart + compSize;
+        if (dataEnd > bytes.length) {
+          throw new Error('File .docx bị hỏng hoặc thiếu dữ liệu.');
+        }
+
+        const slice = bytes.subarray(dataStart, dataEnd);
+        const content = method === 0 ? slice.slice() : await inflateRaw(slice);
+        files.set(name, content);
+      }
+
+      return files;
+    }
+
+    async function extractDocxXml(arrayBuffer) {
+      const files = await unzipDocx(
+        arrayBuffer,
+        new Set(['word/document.xml', 'word/styles.xml'])
+      );
+      const docBytes = files.get('word/document.xml');
+      if (!docBytes) {
+        throw new Error('File .docx không hợp lệ (thiếu word/document.xml).');
+      }
+      const decoder = new TextDecoder('utf-8');
+      const stylesBytes = files.get('word/styles.xml');
+      return {
+        documentXml: decoder.decode(docBytes),
+        stylesXml: stylesBytes ? decoder.decode(stylesBytes) : null,
+      };
+    }
+  </script>
+</body>
+</html>
