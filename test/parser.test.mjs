@@ -423,12 +423,14 @@ test('resolves bold from styles.xml basedOn chain, explicit w:val="0" off-overri
       p(r('Câu 4. Marker bold?')),
       p(r('Sai'), numPr),
       p(r('Đúng nhờ marker'), numPr + '<w:rPr><w:b/></w:rPr>'),
-      p(r('Câu 5. Character style / bCs?')),
+      p(r('Câu 5. Character style?')),
       p(r('A. Thường')),
       p(r('B. Qua char style', '<w:rStyle w:val="StrongChar"/>')),
-      p(r('Câu 6. Chỉ bCs?')),
-      p(r('A. Thường')),
-      p(r('B. Đậm bCs', '<w:bCs/>')),
+      // Q6: orphan <w:bCs/> on Vietnamese/Latin text (Word renders non-bold; reproduces Câu 29/33/37)
+      p(r('Câu 6. Chỉ bCs trên đáp án sai?')),
+      p(r('A. Đáp án đúng', '<w:b/>')),
+      p(r('B. Thường')),
+      p(r('C. Dính bCs không đậm thật', '<w:bCs/>')),
     ].join(''),
     stylesXml
   );
@@ -439,7 +441,8 @@ test('resolves bold from styles.xml basedOn chain, explicit w:val="0" off-overri
   assert.deepEqual(quiz.questions[2].correctIndices, [0]);
   assert.deepEqual(quiz.questions[3].correctIndices, [1]);
   assert.deepEqual(quiz.questions[4].correctIndices, [1]);
-  assert.deepEqual(quiz.questions[5].correctIndices, [1]);
+  assert.deepEqual(quiz.questions[5].correctIndices, [0]);
+  assert.equal(quiz.questions[5].warning, null);
 });
 
 test('handles 0 bold options, all options bolded, and multiple bold options cleanly', async () => {
@@ -542,6 +545,9 @@ test('selectAnswer grades right and wrong immediately, locks answered question, 
     answered: 2,
     correct: 1,
     wrong: 1,
+    completed: true,
+    accuracyPct: 50,
+    score10: 5,
   });
 });
 
@@ -584,6 +590,9 @@ test('selectAnswer returns ungraded without affecting score when correctIndices 
     answered: 1,
     correct: 1,
     wrong: 0,
+    completed: true,
+    accuracyPct: 100,
+    score10: 10,
   });
 
   app.resetQuiz(state);
@@ -593,6 +602,9 @@ test('selectAnswer returns ungraded without affecting score when correctIndices 
     answered: 0,
     correct: 0,
     wrong: 0,
+    completed: false,
+    accuracyPct: 0,
+    score10: 0,
   });
   assert.deepEqual(structuredClone(app.selectAnswer(state, 0, 1)), {
     changed: true,
@@ -667,4 +679,105 @@ test('places #quiz-error inside sticky .topbar so file-switch errors remain visi
   const headerMatch = html.match(/<header class="topbar">([\s\S]*?)<\/header>/);
   assert.ok(headerMatch, 'index.html must contain sticky <header class="topbar">');
   assert.match(headerMatch[1], /id="quiz-error"/);
+});
+
+test('keeps bulleted prompt list (numId=55) inside prompt when followed by option list (numId=74) like Câu 102', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const bulletPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="55"/></w:numPr>';
+  const optPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="74"/></w:numPr>';
+  const docx = makeDocxBuffer([
+    p(r('Câu 102: Trong hệ mật mã RSA:')),
+    p(r('Chọn p,q là hai số nguyên tố lớn.'), bulletPr),
+    p(r('Tính n=p*q, Phi n= (p-1)*(q-1).'), bulletPr),
+    p(r('Chọn e phải thoả mãn điều kiện:'), bulletPr),
+    p(r('1&lt;e&lt; Phi(n), e và Phi(n) là hai số nguyên tố cùng nhau.', '<w:b/>'), optPr),
+    p(r('1&lt;e&lt; n, e và Phi(n) là hai số nguyên tố cùng nhau.'), optPr),
+    p(r('1&lt;e&lt; p, e và p là hai số nguyên tố cùng nhau.'), optPr),
+    p(r('1&lt;e&lt; q, e và q là hai số nguyên tố cùng nhau.'), optPr),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions.length, 1);
+  assert.equal(
+    quiz.questions[0].prompt,
+    [
+      'Trong hệ mật mã RSA:',
+      'Chọn p,q là hai số nguyên tố lớn.',
+      'Tính n=p*q, Phi n= (p-1)*(q-1).',
+      'Chọn e phải thoả mãn điều kiện:',
+    ].join('\n')
+  );
+  assert.equal(quiz.questions[0].options.length, 4);
+  assert.deepEqual(
+    quiz.questions[0].options.map((o) => o.label),
+    ['A', 'B', 'C', 'D']
+  );
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+});
+
+test('retryWrongQuestions filters to wrong questions only, computes score10/accuracyPct, and resetQuiz restores all', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Bảo mật',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'ok' }, { label: 'B', text: 'no' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Q2', options: [{ label: 'A', text: 'no' }, { label: 'B', text: 'ok' }], correctIndices: [1], warning: null },
+      { number: '3', prompt: 'Q3', options: [{ label: 'A', text: 'ok' }, { label: 'B', text: 'no' }], correctIndices: [0], warning: null },
+    ],
+    warnings: [],
+  });
+
+  app.selectAnswer(state, 0, 0); // right
+  app.selectAnswer(state, 1, 0); // wrong
+  app.selectAnswer(state, 2, 1); // wrong
+
+  assert.deepEqual(structuredClone(app.getWrongQuestionIndices(state)), [1, 2]);
+  assert.deepEqual(structuredClone(app.getQuizStats(state)), {
+    total: 3,
+    gradable: 3,
+    answered: 3,
+    correct: 1,
+    wrong: 2,
+    completed: true,
+    accuracyPct: 33.3,
+    score10: 3.33,
+  });
+
+  const started = app.retryWrongQuestions(state);
+  assert.equal(started, true);
+  assert.equal(state.isRetryWrongMode, true);
+  assert.deepEqual(structuredClone(state.activeIndices), [1, 2]);
+  assert.deepEqual(structuredClone(app.getQuizStats(state)), {
+    total: 2,
+    gradable: 2,
+    answered: 0,
+    correct: 0,
+    wrong: 0,
+    completed: false,
+    accuracyPct: 0,
+    score10: 0,
+  });
+
+  // Answer both wrong questions correctly on retry
+  app.selectAnswer(state, 1, 1);
+  app.selectAnswer(state, 2, 0);
+  assert.deepEqual(structuredClone(app.getWrongQuestionIndices(state)), []);
+  assert.equal(app.retryWrongQuestions(state), false);
+  assert.deepEqual(structuredClone(app.getQuizStats(state)), {
+    total: 2,
+    gradable: 2,
+    answered: 2,
+    correct: 2,
+    wrong: 0,
+    completed: true,
+    accuracyPct: 100,
+    score10: 10,
+  });
+
+  // Reset restores full quiz
+  app.resetQuiz(state);
+  assert.equal(state.isRetryWrongMode, false);
+  assert.deepEqual(structuredClone(state.activeIndices), [0, 1, 2]);
+  assert.equal(app.getQuizStats(state).total, 3);
 });

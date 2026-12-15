@@ -147,6 +147,16 @@
       border-color: var(--primary-hover);
     }
 
+    .btn-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .btn-warn:hover {
+      background: #fde68a;
+    }
+
     /* Sticky Top Bar */
     .topbar {
       position: sticky;
@@ -203,6 +213,48 @@
 
     .stat-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
     .stat-pill.err { background: var(--err-bg); color: var(--err-text); }
+    .stat-pill.score { background: var(--primary-soft); color: var(--primary); }
+    .stat-pill.mode { background: var(--warn-bg); color: var(--warn-text); }
+
+    .summary-card {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    }
+
+    .summary-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+    }
+
+    .summary-score {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+      margin: 6px 0;
+    }
+
+    .summary-score.perfect {
+      color: var(--ok-text);
+    }
+
+    .summary-detail {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin: 0 0 18px;
+    }
+
+    .summary-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
     .progress-track {
       height: 4px;
@@ -405,14 +457,17 @@
         <div class="topbar-row">
           <h1 id="quiz-title" class="quiz-title"></h1>
           <div class="topbar-actions">
+            <button id="btn-retry-wrong" class="btn btn-warn hidden" type="button"></button>
             <button id="btn-reset" class="btn" type="button">Làm lại</button>
             <label id="btn-change-file" for="file-input" class="btn btn-primary" role="button" tabindex="0">Chọn file khác</label>
           </div>
         </div>
         <div class="stats-row" aria-live="polite">
+          <span id="stat-mode" class="stat-pill mode hidden"></span>
           <span id="stat-progress" class="stat-pill"></span>
           <span id="stat-correct" class="stat-pill ok"></span>
           <span id="stat-wrong" class="stat-pill err"></span>
+          <span id="stat-score" class="stat-pill score hidden"></span>
         </div>
         <div class="progress-track" aria-hidden="true">
           <div id="progress-fill" class="progress-fill"></div>
@@ -424,6 +479,15 @@
     <main class="container">
       <div id="quiz-warnings" class="banner banner-warn hidden" role="status"></div>
       <div id="question-list" class="question-list"></div>
+      <section id="quiz-summary" class="summary-card hidden" aria-live="polite">
+        <h2 id="summary-heading"></h2>
+        <div id="summary-score" class="summary-score"></div>
+        <p id="summary-detail" class="summary-detail"></p>
+        <div class="summary-actions">
+          <button id="btn-summary-retry-wrong" class="btn btn-warn hidden" type="button"></button>
+          <button id="btn-summary-reset" class="btn btn-primary" type="button">Làm lại toàn bộ</button>
+        </div>
+      </section>
     </main>
   </section>
   <script>
@@ -595,10 +659,9 @@
 
     function readBoldProp(rPr) {
       if (!rPr) return undefined;
+      // Only check <w:b>; <w:bCs> only applies to Complex Script (Arabic/Thai) and Word leaves orphan <w:bCs/> on non-bold Latin/Vietnamese runs.
       const bEl = firstChild(rPr, 'b');
       if (bEl) return parseToggleVal(bEl);
-      const bCsEl = firstChild(rPr, 'bCs');
-      if (bCsEl) return parseToggleVal(bCsEl);
       return undefined;
     }
 
@@ -683,7 +746,7 @@
       return out;
     }
 
-    function buildLogicalLine(segments, isListItem, listMarkerBold) {
+    function buildLogicalLine(segments, isListItem, listMarkerBold, listKey = null) {
       let rawText = '';
       const rawBold = [];
       for (const seg of segments) {
@@ -701,6 +764,7 @@
         charBold,
         isListItem,
         listMarkerBold,
+        listKey,
       };
     }
 
@@ -712,7 +776,13 @@
 
       for (const pEl of paragraphs) {
         const pPr = firstChild(pEl, 'pPr');
-        const isListItem = Boolean(pPr && firstChild(pPr, 'numPr'));
+        const numPr = pPr && firstChild(pPr, 'numPr');
+        const numIdEl = numPr && firstChild(numPr, 'numId');
+        const ilvlEl = numPr && firstChild(numPr, 'ilvl');
+        const numIdVal = numIdEl ? getAttr(numIdEl, 'val') : null;
+        const ilvlVal = ilvlEl ? getAttr(ilvlEl, 'val') : '0';
+        const listKey = numPr && numIdVal !== '0' ? `${numIdVal || ''}:${ilvlVal || '0'}` : null;
+        const isListItem = Boolean(listKey);
         const pStyleEl = pPr && firstChild(pPr, 'pStyle');
         const pStyleId = pStyleEl ? getAttr(pStyleEl, 'val') : null;
         const pRPr = pPr && firstChild(pPr, 'rPr');
@@ -724,7 +794,8 @@
           const line = buildLogicalLine(
             segments,
             firstVisualLine ? isListItem : false,
-            firstVisualLine ? listMarkerBold : false
+            firstVisualLine ? listMarkerBold : false,
+            firstVisualLine ? listKey : null
           );
           if (line) lines.push(line);
           segments = [];
@@ -876,8 +947,16 @@
           }
         }
       } else if (useListMode) {
+        const listLines = blockLines.filter((l) => l.isListItem);
+        const distinctKeys = new Set(listLines.map((l) => l.listKey));
+        const trailingKey = listLines[listLines.length - 1].listKey;
+        const trailingCount = listLines.filter((l) => l.listKey === trailingKey).length;
+        // When a question has a bulleted prompt list followed by a separate option list (different numId/ilvl), only the trailing list is options.
+        const filterByKey = distinctKeys.size > 1 && trailingCount >= 2 ? trailingKey : null;
+
         for (const line of blockLines) {
-          if (line.isListItem) {
+          const isOptionLine = filterByKey ? line.listKey === filterByKey : line.isListItem;
+          if (isOptionLine) {
             const label = String.fromCharCode(65 + rawOptions.length);
             rawOptions.push(makeOptionFromLine(line, label, line.text, 0));
           } else if (rawOptions.length === 0) {
@@ -1000,16 +1079,24 @@
       return parseDocxXml(documentXml, stylesXml, parseXmlFn);
     }
 
-    function createQuizState(quizDoc) {
+    function createQuizState(quizDoc, activeIndices = null) {
+      const allIndices = quizDoc.questions.map((_, i) => i);
       return {
         quiz: quizDoc,
+        activeIndices: activeIndices ? [...activeIndices] : allIndices,
+        isRetryWrongMode: Boolean(activeIndices),
         answers: new Map(),
       };
     }
 
     function selectAnswer(state, questionIdx, optionIdx) {
       const question = state.quiz.questions[questionIdx];
-      if (!question || optionIdx < 0 || optionIdx >= question.options.length) {
+      if (
+        !question ||
+        !state.activeIndices.includes(questionIdx) ||
+        optionIdx < 0 ||
+        optionIdx >= question.options.length
+      ) {
         return { changed: false, status: 'ungraded' };
       }
       if (question.correctIndices.length === 0) {
@@ -1023,29 +1110,59 @@
       return { changed: true, status: isCorrect ? 'correct' : 'wrong' };
     }
 
+    function getWrongQuestionIndices(state) {
+      const wrong = [];
+      for (const qIdx of state.activeIndices) {
+        if (!state.answers.has(qIdx)) continue;
+        const q = state.quiz.questions[qIdx];
+        if (!q.correctIndices.includes(state.answers.get(qIdx))) {
+          wrong.push(qIdx);
+        }
+      }
+      return wrong;
+    }
+
+    function retryWrongQuestions(state) {
+      const wrong = getWrongQuestionIndices(state);
+      if (wrong.length === 0) return false;
+      state.activeIndices = wrong;
+      state.isRetryWrongMode = true;
+      state.answers.clear();
+      return true;
+    }
+
     function getQuizStats(state) {
-      const questions = state.quiz.questions;
       let gradable = 0;
+      let answered = 0;
       let correct = 0;
       let wrong = 0;
-      for (let i = 0; i < questions.length; i++) {
-        const q = questions[i];
+      for (const qIdx of state.activeIndices) {
+        const q = state.quiz.questions[qIdx];
         if (q.correctIndices.length > 0) gradable++;
-        if (state.answers.has(i)) {
-          if (q.correctIndices.includes(state.answers.get(i))) correct++;
+        if (state.answers.has(qIdx)) {
+          answered++;
+          if (q.correctIndices.includes(state.answers.get(qIdx))) correct++;
           else wrong++;
         }
       }
+      const completed = gradable > 0 && answered === gradable;
+      const accuracyPct = answered > 0 ? Math.round((correct / answered) * 1000) / 10 : 0;
+      const score10 = gradable > 0 ? Math.round((correct / gradable) * 1000) / 100 : 0;
       return {
-        total: questions.length,
+        total: state.activeIndices.length,
         gradable,
-        answered: state.answers.size,
+        answered,
         correct,
         wrong,
+        completed,
+        accuracyPct,
+        score10,
       };
     }
 
     function resetQuiz(state) {
+      state.activeIndices = state.quiz.questions.map((_, i) => i);
+      state.isRetryWrongMode = false;
       state.answers.clear();
     }
 
@@ -1057,13 +1174,22 @@
       const importError = document.getElementById('import-error');
       const quizError = document.getElementById('quiz-error');
       const quizTitle = document.getElementById('quiz-title');
+      const statMode = document.getElementById('stat-mode');
       const statProgress = document.getElementById('stat-progress');
       const statCorrect = document.getElementById('stat-correct');
       const statWrong = document.getElementById('stat-wrong');
+      const statScore = document.getElementById('stat-score');
       const progressFill = document.getElementById('progress-fill');
       const quizWarnings = document.getElementById('quiz-warnings');
       const questionList = document.getElementById('question-list');
+      const quizSummary = document.getElementById('quiz-summary');
+      const summaryHeading = document.getElementById('summary-heading');
+      const summaryScore = document.getElementById('summary-score');
+      const summaryDetail = document.getElementById('summary-detail');
+      const btnRetryWrong = document.getElementById('btn-retry-wrong');
+      const btnSummaryRetryWrong = document.getElementById('btn-summary-retry-wrong');
       const btnReset = document.getElementById('btn-reset');
+      const btnSummaryReset = document.getElementById('btn-summary-reset');
       const btnChangeFile = document.getElementById('btn-change-file');
 
       let currentState = null;
@@ -1084,14 +1210,57 @@
       function updateStats() {
         if (!currentState) return;
         const s = getQuizStats(currentState);
+        if (currentState.isRetryWrongMode) {
+          statMode.textContent = `Đang ôn câu sai (${s.total} câu)`;
+          statMode.classList.remove('hidden');
+          btnReset.textContent = 'Làm lại toàn bộ';
+        } else {
+          statMode.classList.add('hidden');
+          btnReset.textContent = 'Làm lại';
+        }
+
         statProgress.textContent =
           s.gradable === s.total
             ? `Đã làm: ${s.answered} / ${s.total}`
             : `Đã làm: ${s.answered} / ${s.gradable} (Tổng ${s.total} câu)`;
         statCorrect.textContent = `Đúng: ${s.correct}`;
         statWrong.textContent = `Sai: ${s.wrong}`;
+
+        if (s.completed) {
+          statScore.textContent = `Điểm: ${s.score10} / 10 (${s.accuracyPct}%)`;
+          statScore.classList.remove('hidden');
+        } else {
+          statScore.classList.add('hidden');
+        }
+
+        if (s.wrong > 0) {
+          const label = `Làm lại ${s.wrong} câu sai`;
+          btnRetryWrong.textContent = label;
+          btnRetryWrong.classList.remove('hidden');
+          btnSummaryRetryWrong.textContent = label;
+          btnSummaryRetryWrong.classList.remove('hidden');
+        } else {
+          btnRetryWrong.classList.add('hidden');
+          btnSummaryRetryWrong.classList.add('hidden');
+        }
+
         const pct = s.gradable > 0 ? Math.round((s.answered / s.gradable) * 100) : 0;
         progressFill.style.width = `${pct}%`;
+
+        if (s.completed) {
+          summaryHeading.textContent = currentState.isRetryWrongMode
+            ? 'Hoàn thành lượt ôn câu sai!'
+            : 'Hoàn thành bài làm!';
+          summaryScore.textContent = `${s.score10} / 10`;
+          summaryScore.className = s.wrong === 0 ? 'summary-score perfect' : 'summary-score';
+          summaryDetail.textContent =
+            s.wrong === 0
+              ? `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%). Bạn đã trả lời đúng toàn bộ câu hỏi!`
+              : `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%) · Sai ${s.wrong} câu.`;
+          quizSummary.classList.remove('hidden');
+        } else {
+          quizSummary.classList.add('hidden');
+        }
       }
 
       function applyCardResult(card, question, chosenIdx, status) {
@@ -1141,7 +1310,7 @@
         updateStats();
 
         quizWarnings.replaceChildren();
-        if (state.quiz.warnings.length > 0) {
+        if (!state.isRetryWrongMode && state.quiz.warnings.length > 0) {
           const heading = document.createElement('strong');
           heading.textContent = 'Lưu ý khi đọc file:';
           const ul = document.createElement('ul');
@@ -1157,7 +1326,8 @@
         }
 
         const frag = document.createDocumentFragment();
-        state.quiz.questions.forEach((question, qIdx) => {
+        state.activeIndices.forEach((qIdx) => {
+          const question = state.quiz.questions[qIdx];
           const card = document.createElement('article');
           card.className = 'q-card';
 
@@ -1225,6 +1395,20 @@
         questionList.replaceChildren(frag);
       }
 
+      function handleRetryWrong() {
+        if (!currentState) return;
+        if (!retryWrongQuestions(currentState)) return;
+        renderQuiz(currentState, quizTitle.textContent);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function handleResetAll() {
+        if (!currentState) return;
+        resetQuiz(currentState);
+        renderQuiz(currentState, quizTitle.textContent);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
       async function handleFile(file) {
         if (!file) return;
         clearErrors();
@@ -1274,12 +1458,10 @@
         handleFile(file);
       });
 
-      btnReset.addEventListener('click', () => {
-        if (!currentState) return;
-        resetQuiz(currentState);
-        renderQuiz(currentState, quizTitle.textContent);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
+      btnRetryWrong.addEventListener('click', handleRetryWrong);
+      btnSummaryRetryWrong.addEventListener('click', handleRetryWrong);
+      btnReset.addEventListener('click', handleResetAll);
+      btnSummaryReset.addEventListener('click', handleResetAll);
     }
 
     if (typeof document !== 'undefined') {
