@@ -37,12 +37,26 @@
     }
 
     button:focus-visible,
+    .btn:focus-visible,
+    .dropzone:focus-visible,
     .dropzone:focus-within {
       outline: 3px solid var(--primary);
       outline-offset: 2px;
     }
 
     .hidden { display: none !important; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
 
     .container {
       max-width: 860px;
@@ -370,17 +384,17 @@
   </style>
 </head>
 <body>
-  <input id="file-input" class="hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  <input id="file-input" class="sr-only" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
 
   <section id="import-view" class="container">
     <div class="import-wrap">
       <h1>Trắc nghiệm từ file Word (.docx)</h1>
       <p>Chọn hoặc kéo-thả file <strong>.docx</strong> có đáp án đúng <strong>in đậm</strong> để tạo bài quiz chấm đúng/sai ngay trên từng câu. Chạy hoàn toàn offline trên máy bạn.</p>
-      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả file docx">
+      <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx">
         <div class="dropzone-title">Kéo thả file .docx vào đây</div>
         <div class="dropzone-sub">hoặc bấm nút bên dưới để chọn file từ máy</div>
         <span class="btn btn-primary">Chọn file .docx</span>
-      </div>
+      </label>
       <div id="import-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
     </div>
   </section>
@@ -392,7 +406,7 @@
           <h1 id="quiz-title" class="quiz-title"></h1>
           <div class="topbar-actions">
             <button id="btn-reset" class="btn" type="button">Làm lại</button>
-            <button id="btn-change-file" class="btn btn-primary" type="button">Chọn file khác</button>
+            <label id="btn-change-file" for="file-input" class="btn btn-primary" role="button" tabindex="0">Chọn file khác</label>
           </div>
         </div>
         <div class="stats-row" aria-live="polite">
@@ -1227,8 +1241,14 @@
         }
       }
 
-      dropzone.addEventListener('click', () => fileInput.click());
       dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      btnChangeFile.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           fileInput.click();
@@ -1259,10 +1279,6 @@
         resetQuiz(currentState);
         renderQuiz(currentState, quizTitle.textContent);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-
-      btnChangeFile.addEventListener('click', () => {
-        fileInput.click();
       });
     }
 
