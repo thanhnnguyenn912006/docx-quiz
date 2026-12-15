@@ -781,3 +781,111 @@ test('retryWrongQuestions filters to wrong questions only, computes score10/accu
   assert.deepEqual(structuredClone(state.activeIndices), [0, 1, 2]);
   assert.equal(app.getQuizStats(state).total, 3);
 });
+
+test('shuffleQuiz shuffles active question order and optionOrders while keeping grading accurate', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Shuffle test',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'a1' }, { label: 'B', text: 'b1' }, { label: 'C', text: 'c1' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Q2', options: [{ label: 'A', text: 'a2' }, { label: 'B', text: 'b2' }, { label: 'C', text: 'c2' }], correctIndices: [1], warning: null },
+      { number: '3', prompt: 'Q3', options: [{ label: 'A', text: 'a3' }, { label: 'B', text: 'b3' }, { label: 'C', text: 'c3' }], correctIndices: [2], warning: null },
+    ],
+    warnings: [],
+  });
+
+  app.selectAnswer(state, 0, 0);
+  // Deterministic RNG always returning 0 rotates items deterministically
+  app.shuffleQuiz(state, () => 0);
+
+  assert.equal(state.shuffled, true);
+  assert.equal(state.answers.size, 0);
+  assert.deepEqual(structuredClone(state.activeIndices), [1, 2, 0]);
+  assert.equal(state.optionOrders.length, 3);
+  assert.deepEqual(structuredClone(state.optionOrders[0]), [1, 2, 0]);
+
+  // Grading still checks original option index regardless of displayed order
+  assert.deepEqual(structuredClone(app.selectAnswer(state, 0, 0)), {
+    changed: true,
+    status: 'correct',
+  });
+
+  // Reset clears shuffle back to original order
+  app.resetQuiz(state);
+  assert.equal(state.shuffled, false);
+  assert.equal(state.optionOrders, null);
+  assert.deepEqual(structuredClone(state.activeIndices), [0, 1, 2]);
+});
+
+test('findNextUnansweredIndex finds next unanswered gradable position with wrap-around and returns -1 when complete', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Jump test',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Ungraded', options: [{ label: 'A', text: 'a' }], correctIndices: [], warning: 'none' },
+      { number: '3', prompt: 'Q3', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+      { number: '4', prompt: 'Q4', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+    ],
+    warnings: [],
+  });
+
+  assert.equal(app.findNextUnansweredIndex(state, -1), 0);
+  assert.equal(app.findNextUnansweredIndex(state, 0), 2); // skips ungraded pos 1
+  assert.equal(app.findNextUnansweredIndex(state, 2), 3);
+  assert.equal(app.findNextUnansweredIndex(state, 3), 0); // wraps around
+
+  app.selectAnswer(state, 0, 0);
+  app.selectAnswer(state, 2, 0);
+  assert.equal(app.findNextUnansweredIndex(state, -1), 3);
+
+  app.selectAnswer(state, 3, 0);
+  assert.equal(app.findNextUnansweredIndex(state, -1), -1);
+});
+
+test('saveQuizState and loadSavedQuizState round-trip state safely and ignore corrupt or failing storage', () => {
+  const app = loadAppScript();
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+
+  const state = app.createQuizState({
+    title: 'Saved quiz',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'a' }, { label: 'B', text: 'b' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Q2', options: [{ label: 'A', text: 'a' }, { label: 'B', text: 'b' }], correctIndices: [1], warning: null },
+    ],
+    warnings: [],
+  });
+  app.shuffleQuiz(state, () => 0);
+  app.selectAnswer(state, 1, 1);
+
+  app.saveQuizState(state, 'fallback-name', mockStorage);
+  const loaded = app.loadSavedQuizState(mockStorage);
+  assert.ok(loaded);
+  assert.equal(loaded.fallbackTitle, 'fallback-name');
+  assert.equal(loaded.state.shuffled, true);
+  assert.deepEqual(structuredClone(loaded.state.activeIndices), [1, 0]);
+  assert.equal(loaded.state.answers.get(1), 1);
+  assert.equal(app.getQuizStats(loaded.state).correct, 1);
+
+  // Corrupt JSON is ignored safely
+  mockStorage.setItem('docx_quiz_state_v1', '{not valid json');
+  assert.equal(app.loadSavedQuizState(mockStorage), null);
+
+  // Storage throwing QuotaExceededError does not throw
+  const brokenStorage = {
+    getItem() { throw new Error('denied'); },
+    setItem() { throw new Error('QuotaExceededError'); },
+  };
+  assert.doesNotThrow(() => app.saveQuizState(state, 'x', brokenStorage));
+  assert.equal(app.loadSavedQuizState(brokenStorage), null);
+});
+
+test('index.html defines automatic dark mode media query', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.match(html, /@media\s*\(prefers-color-scheme:\s*dark\)/);
+});

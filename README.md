@@ -15,7 +15,8 @@ https://thanhnnguyenn912006.github.io/docx-quiz/
 - **Nhận diện đáp án in đậm chuẩn xác:** Hỗ trợ in đậm trực tiếp trên chữ, kế thừa từ Style (`styles.xml`), bỏ qua cờ tắt in đậm (`w:val="0"`), chỉ in đậm ký tự `A.`/`B.`/`C.`/`D.` hoặc dấu danh sách tự động (`<w:numPr>`).
 - **Chịu được định dạng đề thi thực tế:** Hỗ trợ câu hỏi dạng `Câu 1.`, `Câu 18:`, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
 - **Chấm đúng/sai ngay trên từng câu & tổng kết điểm:** Chọn đúng tô xanh; chọn sai tô đỏ và tự đánh dấu xanh đáp án đúng, kèm thanh tiến độ cố định. Khi làm xong tự tính **điểm thang 10** và **tỷ lệ %**.
-- **Làm lại câu sai:** Nút **Làm lại N câu sai** lọc riêng những câu vừa chọn nhầm để ôn lại nhiều vòng cho đến khi thuộc hết, và có nút quay về làm lại toàn bộ bài.
+- **Làm lại câu sai & trộn đề:** Nút **Làm lại N câu sai** lọc riêng các câu vừa sai để ôn lặp lại; nút **Trộn đề** đảo cả thứ tự câu hỏi lẫn vị trí đáp án `A/B/C/D`.
+- **Tự lưu tiến độ & tiện dụng trên điện thoại:** Tự động lưu bài đang làm vào `localStorage` để mở lại làm tiếp mà không cần nạp lại file, kèm nút **Câu chưa làm** để nhảy nhanh tới câu bỏ sót và **Dark Mode** tự động theo hệ thống.
 - **Không đoán bừa đáp án:** Nếu có câu không tìm thấy chữ in đậm (hoặc in đậm tất cả/nhiều phương án), ứng dụng cảnh báo rõ từng câu thay vì tự gán đáp án `A`.
 - **An toàn & không phụ thuộc thư viện ngoài:** 0 npm package, 0 CDN ngoài, toàn bộ nội dung từ `.docx` hiển thị bằng `textContent` để tránh lỗi hiển thị thẻ `<...>` và XSS.
 

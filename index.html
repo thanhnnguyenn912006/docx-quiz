@@ -8,11 +8,15 @@
     :root {
       --bg: #f8fafc;
       --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --topbar-bg: rgba(255, 255, 255, 0.96);
       --border: #e2e8f0;
+      --drop-border: #94a3b8;
       --text: #0f172a;
       --muted: #475569;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --primary-text: #ffffff;
       --primary-soft: #eff6ff;
       --ok-bg: #dcfce7;
       --ok-border: #16a34a;
@@ -21,8 +25,36 @@
       --err-border: #dc2626;
       --err-text: #b91c1c;
       --warn-bg: #fef3c7;
+      --warn-hover: #fde68a;
       --warn-border: #f59e0b;
       --warn-text: #92400e;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-subtle: #334155;
+        --topbar-bg: rgba(15, 23, 42, 0.95);
+        --border: #334155;
+        --drop-border: #64748b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #60a5fa;
+        --primary-hover: #3b82f6;
+        --primary-text: #0f172a;
+        --primary-soft: rgba(96, 165, 250, 0.16);
+        --ok-bg: rgba(22, 163, 74, 0.22);
+        --ok-border: #22c55e;
+        --ok-text: #86efac;
+        --err-bg: rgba(220, 38, 38, 0.24);
+        --err-border: #ef4444;
+        --err-text: #fca5a5;
+        --warn-bg: rgba(245, 158, 11, 0.2);
+        --warn-hover: rgba(245, 158, 11, 0.3);
+        --warn-border: #f59e0b;
+        --warn-text: #fcd34d;
+      }
     }
 
     * { box-sizing: border-box; }
@@ -93,9 +125,9 @@
       align-items: center;
       gap: 10px;
       padding: 36px 20px;
-      border: 2px dashed #94a3b8;
+      border: 2px dashed var(--drop-border);
       border-radius: 12px;
-      background: #f8fafc;
+      background: var(--bg);
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
     }
@@ -134,12 +166,12 @@
       transition: background 0.15s, border-color 0.15s;
     }
 
-    .btn:hover { background: #f1f5f9; }
+    .btn:hover { background: var(--surface-subtle); }
 
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
-      color: #ffffff;
+      color: var(--primary-text);
     }
 
     .btn-primary:hover {
@@ -154,7 +186,7 @@
     }
 
     .btn-warn:hover {
-      background: #fde68a;
+      background: var(--warn-hover);
     }
 
     /* Sticky Top Bar */
@@ -162,10 +194,10 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.96);
+      background: var(--topbar-bg);
       backdrop-filter: blur(6px);
       border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
     }
 
     .topbar-inner {
@@ -207,7 +239,7 @@
     .stat-pill {
       padding: 3px 10px;
       border-radius: 999px;
-      background: #f1f5f9;
+      background: var(--surface-subtle);
       color: var(--text);
     }
 
@@ -258,7 +290,7 @@
 
     .progress-track {
       height: 4px;
-      background: #e2e8f0;
+      background: var(--border);
       border-radius: 999px;
       margin-top: 10px;
       overflow: hidden;
@@ -318,6 +350,12 @@
       border-radius: 12px;
       padding: 18px 20px;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.25s, border-color 0.25s;
+    }
+
+    .q-card.is-highlight {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
     }
 
     .q-head {
@@ -457,6 +495,8 @@
         <div class="topbar-row">
           <h1 id="quiz-title" class="quiz-title"></h1>
           <div class="topbar-actions">
+            <button id="btn-next-unanswered" class="btn hidden" type="button">Câu chưa làm</button>
+            <button id="btn-shuffle" class="btn" type="button">Trộn đề</button>
             <button id="btn-retry-wrong" class="btn btn-warn hidden" type="button"></button>
             <button id="btn-reset" class="btn" type="button">Làm lại</button>
             <label id="btn-change-file" for="file-input" class="btn btn-primary" role="button" tabindex="0">Chọn file khác</label>
@@ -1079,14 +1119,40 @@
       return parseDocxXml(documentXml, stylesXml, parseXmlFn);
     }
 
+    const STORAGE_KEY = 'docx_quiz_state_v1';
+
+    function shuffleArray(items, rng = Math.random) {
+      const arr = [...items];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function createShuffledOptionOrders(questions, rng = Math.random) {
+      return questions.map((q) => shuffleArray(q.options.map((_, i) => i), rng));
+    }
+
     function createQuizState(quizDoc, activeIndices = null) {
       const allIndices = quizDoc.questions.map((_, i) => i);
       return {
         quiz: quizDoc,
         activeIndices: activeIndices ? [...activeIndices] : allIndices,
+        optionOrders: null,
         isRetryWrongMode: Boolean(activeIndices),
+        shuffled: false,
         answers: new Map(),
       };
+    }
+
+    function shuffleQuiz(state, rng = Math.random) {
+      state.activeIndices = shuffleArray(state.activeIndices, rng);
+      state.optionOrders = createShuffledOptionOrders(state.quiz.questions, rng);
+      state.shuffled = true;
+      state.answers.clear();
     }
 
     function selectAnswer(state, questionIdx, optionIdx) {
@@ -1122,13 +1188,30 @@
       return wrong;
     }
 
-    function retryWrongQuestions(state) {
+    function retryWrongQuestions(state, rng = Math.random) {
       const wrong = getWrongQuestionIndices(state);
       if (wrong.length === 0) return false;
-      state.activeIndices = wrong;
+      state.activeIndices = state.shuffled ? shuffleArray(wrong, rng) : wrong;
+      if (state.shuffled) {
+        state.optionOrders = createShuffledOptionOrders(state.quiz.questions, rng);
+      }
       state.isRetryWrongMode = true;
       state.answers.clear();
       return true;
+    }
+
+    function findNextUnansweredIndex(state, afterPos = -1) {
+      const len = state.activeIndices.length;
+      if (len === 0) return -1;
+      for (let step = 1; step <= len; step++) {
+        const pos = (afterPos + step + len) % len;
+        const qIdx = state.activeIndices[pos];
+        const q = state.quiz.questions[qIdx];
+        if (q && q.correctIndices.length > 0 && !state.answers.has(qIdx)) {
+          return pos;
+        }
+      }
+      return -1;
     }
 
     function getQuizStats(state) {
@@ -1162,8 +1245,92 @@
 
     function resetQuiz(state) {
       state.activeIndices = state.quiz.questions.map((_, i) => i);
+      state.optionOrders = null;
       state.isRetryWrongMode = false;
+      state.shuffled = false;
       state.answers.clear();
+    }
+
+    function getDefaultStorage() {
+      try {
+        return typeof localStorage !== 'undefined' ? localStorage : null;
+      } catch {
+        return null;
+      }
+    }
+
+    // shortcut: localStorage is capped around ~5MB per origin; upgrade to IndexedDB if storing many huge image-heavy exams.
+    function saveQuizState(state, fallbackTitle, storage = getDefaultStorage()) {
+      if (!storage || !state) return;
+      try {
+        const payload = {
+          version: 1,
+          fallbackTitle: fallbackTitle || '',
+          quiz: state.quiz,
+          activeIndices: state.activeIndices,
+          optionOrders: state.optionOrders,
+          isRetryWrongMode: state.isRetryWrongMode,
+          shuffled: state.shuffled,
+          answers: Array.from(state.answers.entries()),
+        };
+        storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignore quota / private-mode storage errors without interrupting quiz
+      }
+    }
+
+    function loadSavedQuizState(storage = getDefaultStorage()) {
+      if (!storage) return null;
+      try {
+        const raw = storage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (
+          !data ||
+          data.version !== 1 ||
+          !data.quiz ||
+          !Array.isArray(data.quiz.questions) ||
+          data.quiz.questions.length === 0
+        ) {
+          return null;
+        }
+        const qCount = data.quiz.questions.length;
+        const activeIndices = Array.isArray(data.activeIndices)
+          ? data.activeIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < qCount)
+          : data.quiz.questions.map((_, i) => i);
+        if (activeIndices.length === 0) return null;
+
+        const state = createQuizState(data.quiz, activeIndices);
+        state.isRetryWrongMode = Boolean(data.isRetryWrongMode);
+        state.shuffled = Boolean(data.shuffled);
+        if (
+          Array.isArray(data.optionOrders) &&
+          data.optionOrders.length === qCount
+        ) {
+          state.optionOrders = data.optionOrders;
+        }
+        if (Array.isArray(data.answers)) {
+          for (const pair of data.answers) {
+            if (!Array.isArray(pair) || pair.length !== 2) continue;
+            const [qIdx, optIdx] = pair;
+            const q = data.quiz.questions[qIdx];
+            if (
+              q &&
+              Number.isInteger(optIdx) &&
+              optIdx >= 0 &&
+              optIdx < q.options.length
+            ) {
+              state.answers.set(qIdx, optIdx);
+            }
+          }
+        }
+        return {
+          state,
+          fallbackTitle: typeof data.fallbackTitle === 'string' ? data.fallbackTitle : '',
+        };
+      } catch {
+        return null;
+      }
     }
 
     function initApp() {
@@ -1186,6 +1353,8 @@
       const summaryHeading = document.getElementById('summary-heading');
       const summaryScore = document.getElementById('summary-score');
       const summaryDetail = document.getElementById('summary-detail');
+      const btnNextUnanswered = document.getElementById('btn-next-unanswered');
+      const btnShuffle = document.getElementById('btn-shuffle');
       const btnRetryWrong = document.getElementById('btn-retry-wrong');
       const btnSummaryRetryWrong = document.getElementById('btn-summary-retry-wrong');
       const btnReset = document.getElementById('btn-reset');
@@ -1193,6 +1362,9 @@
       const btnChangeFile = document.getElementById('btn-change-file');
 
       let currentState = null;
+      let currentFallbackTitle = '';
+      let cardEls = [];
+      let lastJumpedPos = -1;
 
       function showError(message) {
         const target = quizView.classList.contains('hidden') ? importError : quizError;
@@ -1210,14 +1382,18 @@
       function updateStats() {
         if (!currentState) return;
         const s = getQuizStats(currentState);
-        if (currentState.isRetryWrongMode) {
-          statMode.textContent = `Đang ôn câu sai (${s.total} câu)`;
+        const modeTags = [];
+        if (currentState.isRetryWrongMode) modeTags.push(`Ôn câu sai (${s.total} câu)`);
+        if (currentState.shuffled) modeTags.push('Đã trộn');
+        if (modeTags.length > 0) {
+          statMode.textContent = modeTags.join(' · ');
           statMode.classList.remove('hidden');
-          btnReset.textContent = 'Làm lại toàn bộ';
         } else {
           statMode.classList.add('hidden');
-          btnReset.textContent = 'Làm lại';
         }
+
+        btnReset.textContent =
+          currentState.isRetryWrongMode || currentState.shuffled ? 'Làm lại toàn bộ' : 'Làm lại';
 
         statProgress.textContent =
           s.gradable === s.total
@@ -1229,8 +1405,11 @@
         if (s.completed) {
           statScore.textContent = `Điểm: ${s.score10} / 10 (${s.accuracyPct}%)`;
           statScore.classList.remove('hidden');
+          btnNextUnanswered.classList.add('hidden');
         } else {
           statScore.classList.add('hidden');
+          if (s.gradable > 0) btnNextUnanswered.classList.remove('hidden');
+          else btnNextUnanswered.classList.add('hidden');
         }
 
         if (s.wrong > 0) {
@@ -1263,7 +1442,7 @@
         }
       }
 
-      function applyCardResult(card, question, chosenIdx, status) {
+      function applyCardResult(card, question, chosenOrigIdx, status) {
         const statusEl = card.querySelector('.q-status');
         const buttons = card.querySelectorAll('.opt-btn');
 
@@ -1281,14 +1460,15 @@
           statusEl.className = 'q-status err';
         }
 
-        buttons.forEach((btn, idx) => {
+        buttons.forEach((btn) => {
           btn.disabled = true;
+          const origIdx = Number(btn.dataset.origIdx);
           const tag = btn.querySelector('.opt-tag');
-          const isRightOption = question.correctIndices.includes(idx);
-          if (idx === chosenIdx && status === 'correct') {
+          const isRightOption = question.correctIndices.includes(origIdx);
+          if (origIdx === chosenOrigIdx && status === 'correct') {
             btn.classList.add('is-correct');
             tag.textContent = '✓ Đúng';
-          } else if (idx === chosenIdx && status === 'wrong') {
+          } else if (origIdx === chosenOrigIdx && status === 'wrong') {
             btn.classList.add('is-wrong');
             tag.textContent = '✗ Sai';
           } else if (isRightOption) {
@@ -1302,11 +1482,14 @@
 
       function renderQuiz(state, fallbackTitle) {
         currentState = state;
+        currentFallbackTitle = fallbackTitle || '';
+        cardEls = [];
+        lastJumpedPos = -1;
         clearErrors();
         importView.classList.add('hidden');
         quizView.classList.remove('hidden');
 
-        quizTitle.textContent = state.quiz.title || fallbackTitle;
+        quizTitle.textContent = state.quiz.title || currentFallbackTitle;
         updateStats();
 
         quizWarnings.replaceChildren();
@@ -1330,6 +1513,7 @@
           const question = state.quiz.questions[qIdx];
           const card = document.createElement('article');
           card.className = 'q-card';
+          cardEls.push(card);
 
           const head = document.createElement('div');
           head.className = 'q-head';
@@ -1362,14 +1546,23 @@
           const optList = document.createElement('div');
           optList.className = 'opt-list';
 
-          question.options.forEach((opt, optIdx) => {
+          const order =
+            state.optionOrders &&
+            Array.isArray(state.optionOrders[qIdx]) &&
+            state.optionOrders[qIdx].length === question.options.length
+              ? state.optionOrders[qIdx]
+              : question.options.map((_, i) => i);
+
+          order.forEach((origOptIdx, displayIdx) => {
+            const opt = question.options[origOptIdx];
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'opt-btn';
+            btn.dataset.origIdx = String(origOptIdx);
 
             const labelEl = document.createElement('span');
             labelEl.className = 'opt-label';
-            labelEl.textContent = `${opt.label}.`;
+            labelEl.textContent = `${state.shuffled ? String.fromCharCode(65 + displayIdx) : opt.label}.`;
 
             const textEl = document.createElement('span');
             textEl.className = 'opt-text';
@@ -1380,32 +1573,76 @@
 
             btn.append(labelEl, textEl, tagEl);
             btn.addEventListener('click', () => {
-              const res = selectAnswer(currentState, qIdx, optIdx);
+              const res = selectAnswer(currentState, qIdx, origOptIdx);
               if (res.status === 'locked') return;
-              applyCardResult(card, question, optIdx, res.status);
+              applyCardResult(card, question, origOptIdx, res.status);
               updateStats();
+              saveQuizState(currentState, currentFallbackTitle);
             });
             optList.appendChild(btn);
           });
 
           card.appendChild(optList);
+
+          if (state.answers.has(qIdx)) {
+            const chosenOrigIdx = state.answers.get(qIdx);
+            const restoredStatus = question.correctIndices.includes(chosenOrigIdx)
+              ? 'correct'
+              : 'wrong';
+            applyCardResult(card, question, chosenOrigIdx, restoredStatus);
+          }
+
           frag.appendChild(card);
         });
 
         questionList.replaceChildren(frag);
       }
 
+      function handleJumpNextUnanswered() {
+        if (!currentState) return;
+        const pos = findNextUnansweredIndex(currentState, lastJumpedPos);
+        if (pos < 0 || !cardEls[pos]) return;
+        lastJumpedPos = pos;
+        const card = cardEls[pos];
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('is-highlight');
+        setTimeout(() => card.classList.remove('is-highlight'), 1400);
+        const firstBtn = card.querySelector('.opt-btn:not(:disabled)');
+        if (firstBtn) firstBtn.focus({ preventScroll: true });
+      }
+
+      function handleShuffle() {
+        if (!currentState) return;
+        const s = getQuizStats(currentState);
+        if (
+          s.answered > 0 &&
+          !s.completed &&
+          typeof window !== 'undefined' &&
+          typeof window.confirm === 'function'
+        ) {
+          if (!window.confirm('Trộn lại câu hỏi và đáp án sẽ xóa các câu đang làm. Tiếp tục?')) {
+            return;
+          }
+        }
+        shuffleQuiz(currentState);
+        saveQuizState(currentState, currentFallbackTitle);
+        renderQuiz(currentState, currentFallbackTitle);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
       function handleRetryWrong() {
         if (!currentState) return;
         if (!retryWrongQuestions(currentState)) return;
-        renderQuiz(currentState, quizTitle.textContent);
+        saveQuizState(currentState, currentFallbackTitle);
+        renderQuiz(currentState, currentFallbackTitle);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
       function handleResetAll() {
         if (!currentState) return;
         resetQuiz(currentState);
-        renderQuiz(currentState, quizTitle.textContent);
+        saveQuizState(currentState, currentFallbackTitle);
+        renderQuiz(currentState, currentFallbackTitle);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -1416,7 +1653,9 @@
           const buffer = await file.arrayBuffer();
           const quizDoc = await parseDocxBuffer(buffer);
           const fallbackTitle = file.name.replace(/\.docx$/i, '');
-          renderQuiz(createQuizState(quizDoc), fallbackTitle);
+          const nextState = createQuizState(quizDoc);
+          saveQuizState(nextState, fallbackTitle);
+          renderQuiz(nextState, fallbackTitle);
           window.scrollTo({ top: 0, behavior: 'auto' });
         } catch (err) {
           showError(err && err.message ? err.message : 'Không đọc được file .docx.');
@@ -1458,10 +1697,17 @@
         handleFile(file);
       });
 
+      btnNextUnanswered.addEventListener('click', handleJumpNextUnanswered);
+      btnShuffle.addEventListener('click', handleShuffle);
       btnRetryWrong.addEventListener('click', handleRetryWrong);
       btnSummaryRetryWrong.addEventListener('click', handleRetryWrong);
       btnReset.addEventListener('click', handleResetAll);
       btnSummaryReset.addEventListener('click', handleResetAll);
+
+      const saved = loadSavedQuizState();
+      if (saved) {
+        renderQuiz(saved.state, saved.fallbackTitle);
+      }
     }
 
     if (typeof document !== 'undefined') {
