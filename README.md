@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Ứng dụng web **1 file HTML duy nhất** giúp nhập trực tiếp file trắc nghiệm Word (`.docx`) có đáp án đúng **in đậm** và tạo thành bài quiz đầy đủ toàn bộ câu hỏi, chấm đúng/sai ngay trên từng câu.
+Ứng dụng web **1 file HTML duy nhất** giúp nhập trực tiếp file trắc nghiệm Word (`.docx`) có đáp án đúng **in đậm** hoặc đánh dấu **`X`** (hỗ trợ cả hình ảnh nhúng) và tạo thành bài quiz đầy đủ toàn bộ câu hỏi, chấm đúng/sai ngay trên từng câu.
 
 **Dùng ngay trên trình duyệt (điện thoại & máy tính):**
 https://thanhnnguyenn912006.github.io/docx-quiz/
@@ -11,13 +11,14 @@ https://thanhnnguyenn912006.github.io/docx-quiz/
 
 ## Tính năng chính
 
-- **Đọc trực tiếp file `.docx` không cần backend:** Tự giải nén ZIP và đọc `word/document.xml` + `word/styles.xml` bằng Web API có sẵn (`DecompressionStream`, `DOMParser`). File của bạn **không bao giờ rời khỏi máy**.
-- **Nhận diện đáp án in đậm chuẩn xác:** Hỗ trợ in đậm trực tiếp trên chữ, kế thừa từ Style (`styles.xml`), bỏ qua cờ tắt in đậm (`w:val="0"`), chỉ in đậm ký tự `A.`/`B.`/`C.`/`D.` hoặc dấu danh sách tự động (`<w:numPr>`).
-- **Chịu được định dạng đề thi thực tế:** Hỗ trợ câu hỏi dạng `Câu 1.`, `Câu 18:`, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
+- **Đọc trực tiếp file `.docx` không cần backend:** Tự giải nén ZIP và đọc `word/document.xml`, `word/styles.xml`, `word/_rels/document.xml.rels` và `word/media/*` bằng Web API có sẵn (`DecompressionStream`, `DOMParser`). File của bạn **không bao giờ rời khỏi máy**.
+- **Nhận diện đáp án linh hoạt (in đậm hoặc dấu `X`):** Hỗ trợ đáp án đánh dấu bằng **chữ in đậm** (kể cả kế thừa Style, bỏ qua cờ tắt `w:val="0"` và `<w:bCs/>` dư của Word) lẫn đáp án đánh dấu bằng **`X` / `*`** trước `A./B./C./D.`.
+- **Hiển thị hình ảnh nhúng trong đề:** Tự trích xuất ảnh PNG/JPEG/GIF/WebP trong đề câu hỏi và phương án, tái sử dụng ảnh trùng nhau để tiết kiệm bộ nhớ.
+- **Chịu được định dạng đề thi thực tế:** Hỗ trợ `Câu 1.`, `Câu 18:`, `Câu 79 (1.2đ) :`, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
 - **Chấm đúng/sai ngay trên từng câu & tổng kết điểm:** Chọn đúng tô xanh; chọn sai tô đỏ và tự đánh dấu xanh đáp án đúng, kèm thanh tiến độ cố định. Khi làm xong tự tính **điểm thang 10** và **tỷ lệ %**.
 - **Làm lại câu sai & trộn đề:** Nút **Làm lại N câu sai** lọc riêng các câu vừa sai để ôn lặp lại; nút **Trộn đề** đảo cả thứ tự câu hỏi lẫn vị trí đáp án `A/B/C/D`.
-- **Tự lưu tiến độ & tiện dụng trên điện thoại:** Tự động lưu bài đang làm vào `localStorage` để mở lại làm tiếp mà không cần nạp lại file, kèm nút **Câu chưa làm** để nhảy nhanh tới câu bỏ sót và **Dark Mode** tự động theo hệ thống.
-- **Không đoán bừa đáp án:** Nếu có câu không tìm thấy chữ in đậm (hoặc in đậm tất cả/nhiều phương án), ứng dụng cảnh báo rõ từng câu thay vì tự gán đáp án `A`.
+- **Tự lưu tiến độ & tối ưu điện thoại:** Tự động lưu bài đang làm vào `IndexedDB` (hỗ trợ cả file đề nhiều ảnh dung lượng lớn, dự phòng `localStorage`), thanh đầu trang thu gọn trên điện thoại, nút **Câu chưa làm** nhảy nhanh tới câu bỏ sót và **Dark Mode** tự động theo hệ thống.
+- **Không đoán bừa đáp án:** Nếu có câu không tìm thấy dấu hiệu đáp án đúng, ứng dụng cảnh báo rõ từng câu thay vì tự gán đáp án `A`.
 - **An toàn & không phụ thuộc thư viện ngoài:** 0 npm package, 0 CDN ngoài, toàn bộ nội dung từ `.docx` hiển thị bằng `textContent` để tránh lỗi hiển thị thẻ `<...>` và XSS.
 
 ## Cách sử dụng
@@ -32,7 +33,7 @@ Tải duy nhất file [`index.html`](index.html) về máy và nháy đúp mở 
 
 - Tiêu đề câu bắt đầu bằng `Câu <số>.` hoặc `Câu <số>:` (không phân biệt hoa/thường).
 - Các phương án trả lời nằm mỗi phương án một dòng (có tiền tố `A.`, `B.`, `C.`, `D.` hoặc dùng danh sách đánh số tự động của Word).
-- **Đáp án đúng được đánh dấu bằng chữ in đậm (Bold).**
+- **Đáp án đúng được đánh dấu bằng chữ in đậm (Bold) hoặc ký tự `X` trước `A./B./C./D.`** (có hỗ trợ hình ảnh nhúng trong câu hỏi/đáp án).
 
 Ví dụ:
 
@@ -42,7 +43,7 @@ Ví dụ:
 > C. Là bảo vệ máy tính khỏi Virus.\
 > D. Là những phần mềm chống Hacker.
 
-> **Giới hạn hiện tại:** Chỉ hỗ trợ `.docx` (không đọc `.doc` đời Word 97–2003, `.pdf`, file `.docx` đặt mật khẩu hoặc ảnh/công thức Equation nhúng).
+> **Giới hạn hiện tại:** Chỉ hỗ trợ `.docx` (không đọc `.doc` đời Word 97–2003, `.pdf`, file `.docx` đặt mật khẩu hoặc công thức Equation nhúng).
 
 ## Kiểm thử
 

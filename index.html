@@ -395,6 +395,45 @@
       margin-bottom: 14px;
     }
 
+    .q-images {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 0 14px;
+    }
+
+    .q-img {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 4px;
+    }
+
+    .opt-content {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .opt-img {
+      display: block;
+      max-width: 100%;
+      max-height: 220px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 3px;
+      align-self: flex-start;
+    }
+
     .q-note {
       font-size: 0.86rem;
       color: var(--warn-text);
@@ -521,7 +560,7 @@
   <section id="import-view" class="container">
     <div class="import-wrap">
       <h1>Trắc nghiệm từ file Word (.docx)</h1>
-      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> có đáp án đúng <strong>in đậm</strong> để tạo bài quiz chấm đúng/sai ngay trên từng câu. Chạy hoàn toàn offline trên máy bạn.</p>
+      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> có đáp án đúng <strong>in đậm</strong> hoặc đánh dấu <strong>X</strong> (hỗ trợ cả hình ảnh) để tạo bài quiz chấm ngay trên từng câu. Chạy hoàn toàn offline trên máy bạn.</p>
       <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx">
         <div class="dropzone-title">Kéo thả file .docx vào đây</div>
         <div class="dropzone-sub">hoặc bấm nút bên dưới để chọn file từ máy</div>
@@ -659,7 +698,11 @@
         pos += 46 + nameLen + extraLen + commentLen;
 
         if (name.endsWith('/')) continue;
-        if (wantedNames && !wantedNames.has(name)) continue;
+        if (wantedNames) {
+          const wanted =
+            typeof wantedNames === 'function' ? wantedNames(name) : wantedNames.has(name);
+          if (!wanted) continue;
+        }
 
         if (flags & 0x0001) {
           throw new Error('File .docx bị mã hóa nên không thể đọc.');
@@ -701,6 +744,89 @@
         documentXml: decoder.decode(docBytes),
         stylesXml: stylesBytes ? decoder.decode(stylesBytes) : null,
       };
+    }
+
+    async function extractDocxParts(arrayBuffer) {
+      const files = await unzipDocx(
+        arrayBuffer,
+        (name) =>
+          name === 'word/document.xml' ||
+          name === 'word/styles.xml' ||
+          name === 'word/_rels/document.xml.rels' ||
+          name.startsWith('word/media/')
+      );
+      const docBytes = files.get('word/document.xml');
+      if (!docBytes) {
+        throw new Error('File .docx không hợp lệ (thiếu word/document.xml).');
+      }
+      const decoder = new TextDecoder('utf-8');
+      const stylesBytes = files.get('word/styles.xml');
+      const relsBytes = files.get('word/_rels/document.xml.rels');
+      const mediaBytes = new Map();
+      for (const [name, bytes] of files) {
+        if (name.startsWith('word/media/')) {
+          mediaBytes.set(name, bytes);
+        }
+      }
+      return {
+        documentXml: decoder.decode(docBytes),
+        stylesXml: stylesBytes ? decoder.decode(stylesBytes) : null,
+        relsXml: relsBytes ? decoder.decode(relsBytes) : null,
+        mediaBytes,
+      };
+    }
+
+    const IMAGE_MIME_BY_EXT = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      webp: 'image/webp',
+      bmp: 'image/bmp',
+      svg: 'image/svg+xml',
+    };
+
+    function bytesToDataUrl(mediaPath, bytes) {
+      const dot = mediaPath.lastIndexOf('.');
+      if (dot < 0) return null;
+      const ext = mediaPath.slice(dot + 1).toLowerCase();
+      const mime = IMAGE_MIME_BY_EXT[ext];
+      if (!mime) return null;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return `data:${mime};base64,${btoa(binary)}`;
+    }
+
+    function normalizeRelTarget(target) {
+      if (!target) return null;
+      const clean = target.replace(/\\/g, '/').replace(/^\/+/, '');
+      if (clean.startsWith('word/')) return clean;
+      const parts = ('word/' + clean).split('/');
+      const resolved = [];
+      for (const part of parts) {
+        if (!part || part === '.') continue;
+        if (part === '..') resolved.pop();
+        else resolved.push(part);
+      }
+      return resolved.join('/');
+    }
+
+    function parseImageRels(relsDoc) {
+      const map = new Map();
+      if (!relsDoc || !relsDoc.documentElement) return map;
+      for (const rel of childElements(relsDoc.documentElement, 'Relationship')) {
+        const targetMode = getAttr(rel, 'TargetMode');
+        if (targetMode && targetMode.toLowerCase() === 'external') continue;
+        const id = getAttr(rel, 'Id');
+        const target = getAttr(rel, 'Target');
+        const normalized = normalizeRelTarget(target);
+        if (id && normalized && normalized.startsWith('word/media/')) {
+          map.set(id, normalized);
+        }
+      }
+      return map;
     }
 
     function childElements(node, localName = null) {
@@ -829,7 +955,7 @@
       return out;
     }
 
-    function buildLogicalLine(segments, isListItem, listMarkerBold, listKey = null) {
+    function buildLogicalLine(segments, isListItem, listMarkerBold, listKey = null, images = []) {
       let rawText = '';
       const rawBold = [];
       for (const seg of segments) {
@@ -840,7 +966,7 @@
       }
       const trimmedStart = rawText.length - rawText.trimStart().length;
       const trimmed = rawText.trim();
-      if (!trimmed) return null;
+      if (!trimmed && images.length === 0) return null;
       const charBold = rawBold.slice(trimmedStart, trimmedStart + trimmed.length);
       return {
         text: trimmed,
@@ -848,10 +974,28 @@
         isListItem,
         listMarkerBold,
         listKey,
+        images,
       };
     }
 
-    function extractLogicalLines(documentDoc, resolveEffectiveBold) {
+    function collectImageRefs(node, relsMap, out = []) {
+      if (!node || !relsMap || relsMap.size === 0) return out;
+      for (const ch of childElements(node)) {
+        if (ch.localName === 'Fallback') continue;
+        if (ch.localName === 'blip') {
+          const rId = getAttr(ch, 'embed');
+          if (rId && relsMap.has(rId)) out.push(relsMap.get(rId));
+        } else if (ch.localName === 'imagedata') {
+          const rId = getAttr(ch, 'id');
+          if (rId && relsMap.has(rId)) out.push(relsMap.get(rId));
+        } else {
+          collectImageRefs(ch, relsMap, out);
+        }
+      }
+      return out;
+    }
+
+    function extractLogicalLines(documentDoc, resolveEffectiveBold, relsMap = null) {
       const root = documentDoc.documentElement;
       const body = firstChild(root, 'body') || root;
       const paragraphs = collectParagraphs(body);
@@ -872,16 +1016,19 @@
         const listMarkerBold = isListItem && resolveEffectiveBold(pRPr, pStyleId);
 
         let segments = [];
+        let lineImages = [];
         let firstVisualLine = true;
         const flushLine = () => {
           const line = buildLogicalLine(
             segments,
             firstVisualLine ? isListItem : false,
             firstVisualLine ? listMarkerBold : false,
-            firstVisualLine ? listKey : null
+            firstVisualLine ? listKey : null,
+            lineImages
           );
           if (line) lines.push(line);
           segments = [];
+          lineImages = [];
           firstVisualLine = false;
         };
 
@@ -896,6 +1043,8 @@
               segments.push({ text: ' ', bold });
             } else if (ch.localName === 'noBreakHyphen') {
               segments.push({ text: '-', bold });
+            } else if (ch.localName === 'drawing' || ch.localName === 'pict' || ch.localName === 'AlternateContent') {
+              collectImageRefs(ch, relsMap, lineImages);
             } else if (ch.localName === 'br' || ch.localName === 'cr') {
               flushLine();
             }
@@ -907,16 +1056,18 @@
       return lines;
     }
 
-    const QUESTION_RE = /^Câu\s*(\d+)\s*(?:[.:)\-]\s*|\s+|$)([\s\S]*)$/i;
-    const OPTION_PREFIX_RE = /^(?:([A-H])\s*[.):]\s*(.+)|([a-h])\s*[.)]\s+(.+))$/;
+    const QUESTION_RE = /^Câu\s*(\d+)(?:\s*\([^)]*\)\s*(?=[.:)\-]|$))?\s*(?:[.:)\-]\s*|\s+|$)([\s\S]*)$/i;
+    const OPTION_PREFIX_RE = /^(?:(?:([xX])\s+|(\*)\s*))?(?:([A-H])\s*[.):]\s*(.*)|([a-h])\s*[.)]\s+(.*))$/;
 
     function matchOptionPrefix(line) {
+      if (!line.text) return null;
       const m = line.text.match(OPTION_PREFIX_RE);
       if (!m) return null;
-      const label = (m[1] || m[3]).toUpperCase();
-      const rawBody = m[2] || m[4];
+      const explicitMark = Boolean(m[1] || m[2]);
+      const label = (m[3] || m[5]).toUpperCase();
+      const rawBody = m[4] !== undefined ? m[4] : m[6];
       const bodyStart = line.text.length - rawBody.length;
-      return { label, body: rawBody.trim(), bodyStart };
+      return { explicitMark, label, body: rawBody.trim(), bodyStart };
     }
 
     function countBoldRange(text, charBold, start, end) {
@@ -931,13 +1082,15 @@
       return { total, bold };
     }
 
-    function makeOptionFromLine(line, label, body, bodyStart) {
+    function makeOptionFromLine(line, label, body, bodyStart, explicitMark = false) {
       const prefixStats =
         bodyStart > 0 ? countBoldRange(line.text, line.charBold, 0, bodyStart) : { total: 0, bold: 0 };
       const bodyStats = countBoldRange(line.text, line.charBold, bodyStart, line.text.length);
       return {
         label,
         text: body,
+        images: [...(line.images || [])],
+        explicitMark,
         bodyTotal: bodyStats.total,
         bodyBold: bodyStats.bold,
         prefixBold: prefixStats.bold > 0,
@@ -946,15 +1099,33 @@
     }
 
     function appendContinuationToOption(opt, line) {
-      const stats = countBoldRange(line.text, line.charBold, 0, line.text.length);
-      opt.text = opt.text + '\n' + line.text;
-      opt.bodyTotal += stats.total;
-      opt.bodyBold += stats.bold;
+      if (line.text) {
+        const stats = countBoldRange(line.text, line.charBold, 0, line.text.length);
+        opt.text = opt.text ? opt.text + '\n' + line.text : line.text;
+        opt.bodyTotal += stats.total;
+        opt.bodyBold += stats.bold;
+      }
+      if (line.images && line.images.length > 0) {
+        opt.images.push(...line.images);
+      }
     }
 
     function detectCorrectIndices(options) {
       if (options.length === 0) {
         return { correctIndices: [], warning: 'Không tách được lựa chọn cho câu này.' };
+      }
+
+      const explicitMarked = options
+        .map((o, i) => (o.explicitMark ? i : -1))
+        .filter((i) => i >= 0);
+      if (explicitMarked.length > 0 && explicitMarked.length < options.length) {
+        if (explicitMarked.length > 1) {
+          return {
+            correctIndices: explicitMarked,
+            warning: 'Có nhiều hơn 1 đáp án được đánh dấu trong file.',
+          };
+        }
+        return { correctIndices: explicitMarked, warning: null };
       }
 
       let matched = [];
@@ -988,20 +1159,21 @@
       if (matched.length === 0 || matched.length === options.length) {
         return {
           correctIndices: [],
-          warning: 'Không nhận diện được đáp án in đậm trong file.',
+          warning: 'Không nhận diện được đáp án đúng (in đậm / dấu X) trong file.',
         };
       }
       if (matched.length > 1) {
         return {
           correctIndices: matched,
-          warning: 'Có nhiều hơn 1 đáp án được in đậm trong file.',
+          warning: 'Có nhiều hơn 1 đáp án được đánh dấu trong file.',
         };
       }
       return { correctIndices: matched, warning: null };
     }
 
-    function buildQuestion(number, initialPrompt, blockLines) {
+    function buildQuestion(number, initialPrompt, initialImages, blockLines) {
       const promptLines = initialPrompt ? [initialPrompt] : [];
+      const promptImages = [...(initialImages || [])];
       const explicitMatches = blockLines.map((l) => matchOptionPrefix(l));
       const explicitCount = explicitMatches.filter(Boolean).length;
       const listCount = blockLines.filter((l) => l.isListItem).length;
@@ -1013,18 +1185,28 @@
         (explicitCount === 0 && listCount >= 1 && blockLines[blockLines.length - 1].isListItem);
       const rawOptions = [];
 
+      const pushPromptLine = (line) => {
+        if (line.text) promptLines.push(line.text);
+        if (line.images && line.images.length > 0) promptImages.push(...line.images);
+      };
+
       if (!useListMode && (explicitCount >= 2 || (explicitCount === 1 && blockLines.length === 1))) {
         const firstAIdx = explicitMatches.findIndex((m) => m && m.label === 'A');
         const startIdx = firstAIdx > 0 ? firstAIdx : 0;
         for (let i = 0; i < startIdx; i++) {
-          promptLines.push(blockLines[i].text);
+          pushPromptLine(blockLines[i]);
         }
         for (let i = startIdx; i < blockLines.length; i++) {
           const m = explicitMatches[i];
           if (m) {
-            rawOptions.push(makeOptionFromLine(blockLines[i], m.label, m.body, m.bodyStart));
+            if (!m.body && (!blockLines[i].images || blockLines[i].images.length === 0)) {
+              continue;
+            }
+            rawOptions.push(
+              makeOptionFromLine(blockLines[i], m.label, m.body, m.bodyStart, m.explicitMark)
+            );
           } else if (rawOptions.length === 0) {
-            promptLines.push(blockLines[i].text);
+            pushPromptLine(blockLines[i]);
           } else {
             appendContinuationToOption(rawOptions[rawOptions.length - 1], blockLines[i]);
           }
@@ -1043,7 +1225,7 @@
             const label = String.fromCharCode(65 + rawOptions.length);
             rawOptions.push(makeOptionFromLine(line, label, line.text, 0));
           } else if (rawOptions.length === 0) {
-            promptLines.push(line.text);
+            pushPromptLine(line);
           } else {
             appendContinuationToOption(rawOptions[rawOptions.length - 1], line);
           }
@@ -1058,9 +1240,13 @@
           }
         }
         for (let i = 0; i < optionStart; i++) {
-          promptLines.push(blockLines[i].text);
+          pushPromptLine(blockLines[i]);
         }
         for (let i = optionStart; i < blockLines.length; i++) {
+          if (!blockLines[i].text && blockLines[i].images && blockLines[i].images.length > 0 && rawOptions.length === 0) {
+            pushPromptLine(blockLines[i]);
+            continue;
+          }
           const label = String.fromCharCode(65 + rawOptions.length);
           rawOptions.push(makeOptionFromLine(blockLines[i], label, blockLines[i].text, 0));
         }
@@ -1070,7 +1256,8 @@
       return {
         number,
         prompt: promptLines.join('\n').trim(),
-        options: rawOptions.map((o) => ({ label: o.label, text: o.text })),
+        images: promptImages,
+        options: rawOptions.map((o) => ({ label: o.label, text: o.text, images: o.images })),
         correctIndices,
         warning,
       };
@@ -1089,29 +1276,42 @@
       return doc;
     }
 
-    function parseDocxXml(documentXml, stylesXml = null, parseXmlFn = defaultParseXml) {
+    function parseDocxXml(
+      documentXml,
+      stylesXml = null,
+      parseXmlFn = defaultParseXml,
+      relsXml = null,
+      mediaBytes = null
+    ) {
       const doc = parseXmlFn(documentXml);
       if (!doc || !doc.documentElement) {
         throw new Error('Nội dung XML bên trong file .docx bị lỗi.');
       }
       const stylesDoc = stylesXml ? parseXmlFn(stylesXml) : null;
+      const relsDoc = relsXml ? parseXmlFn(relsXml) : null;
       const resolveEffectiveBold = parseStylesBold(stylesDoc);
-      const lines = extractLogicalLines(doc, resolveEffectiveBold);
+      const relsMap = parseImageRels(relsDoc);
+      const lines = extractLogicalLines(doc, resolveEffectiveBold, relsMap);
 
       const titleLines = [];
       const blocks = [];
       let current = null;
 
       for (const line of lines) {
-        const qm = line.text.match(QUESTION_RE);
+        const qm = line.text ? line.text.match(QUESTION_RE) : null;
         const isQuestionHeader =
           qm && !(line.isListItem && !/^Câu\s*\d+\s*[.:)\-]/i.test(line.text));
         if (isQuestionHeader) {
-          current = { number: qm[1], initialPrompt: qm[2].trim(), lines: [] };
+          current = {
+            number: qm[1],
+            initialPrompt: qm[2].trim(),
+            initialImages: [...(line.images || [])],
+            lines: [],
+          };
           blocks.push(current);
         } else if (current) {
           current.lines.push(line);
-        } else {
+        } else if (line.text) {
           titleLines.push(line.text);
         }
       }
@@ -1121,27 +1321,44 @@
       }
 
       const questions = blocks.map((b) =>
-        buildQuestion(b.number, b.initialPrompt, b.lines)
+        buildQuestion(b.number, b.initialPrompt, b.initialImages, b.lines)
       );
 
-      const missingBold = [];
-      const multiBold = [];
+      const media = {};
+      if (mediaBytes && mediaBytes.size > 0) {
+        const needed = new Set();
+        for (const q of questions) {
+          for (const k of q.images) needed.add(k);
+          for (const o of q.options) {
+            for (const k of o.images) needed.add(k);
+          }
+        }
+        for (const key of needed) {
+          const bytes = mediaBytes.get(key);
+          if (!bytes) continue;
+          const dataUrl = bytesToDataUrl(key, bytes);
+          if (dataUrl) media[key] = dataUrl;
+        }
+      }
+
+      const missingAnswer = [];
+      const multiAnswer = [];
       const noOptions = [];
       for (const q of questions) {
         if (q.options.length === 0) noOptions.push(`Câu ${q.number}`);
-        else if (q.correctIndices.length === 0) missingBold.push(`Câu ${q.number}`);
-        else if (q.correctIndices.length > 1) multiBold.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length === 0) missingAnswer.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length > 1) multiAnswer.push(`Câu ${q.number}`);
       }
 
       const warnings = [];
-      if (missingBold.length > 0) {
+      if (missingAnswer.length > 0) {
         warnings.push(
-          `Không nhận diện được đáp án in đậm ở ${missingBold.length} câu: ${missingBold.join(', ')}`
+          `Không nhận diện được đáp án đúng (in đậm / dấu X) ở ${missingAnswer.length} câu: ${missingAnswer.join(', ')}`
         );
       }
-      if (multiBold.length > 0) {
+      if (multiAnswer.length > 0) {
         warnings.push(
-          `Có nhiều đáp án in đậm ở ${multiBold.length} câu: ${multiBold.join(', ')}`
+          `Có nhiều đáp án được đánh dấu ở ${multiAnswer.length} câu: ${multiAnswer.join(', ')}`
         );
       }
       if (noOptions.length > 0) {
@@ -1153,13 +1370,14 @@
       return {
         title: titleLines.join(' — '),
         questions,
+        media,
         warnings,
       };
     }
 
     async function parseDocxBuffer(arrayBuffer, parseXmlFn = defaultParseXml) {
-      const { documentXml, stylesXml } = await extractDocxXml(arrayBuffer);
-      return parseDocxXml(documentXml, stylesXml, parseXmlFn);
+      const { documentXml, stylesXml, relsXml, mediaBytes } = await extractDocxParts(arrayBuffer);
+      return parseDocxXml(documentXml, stylesXml, parseXmlFn, relsXml, mediaBytes);
     }
 
     const STORAGE_KEY = 'docx_quiz_state_v1';
@@ -1302,23 +1520,74 @@
       }
     }
 
-    // shortcut: localStorage is capped around ~5MB per origin; upgrade to IndexedDB if storing many huge image-heavy exams.
+    function serializeQuizState(state, fallbackTitle) {
+      return {
+        version: 1,
+        fallbackTitle: fallbackTitle || '',
+        quiz: state.quiz,
+        activeIndices: state.activeIndices,
+        optionOrders: state.optionOrders,
+        isRetryWrongMode: state.isRetryWrongMode,
+        shuffled: state.shuffled,
+        answers: Array.from(state.answers.entries()),
+      };
+    }
+
+    function deserializeQuizState(data) {
+      if (
+        !data ||
+        data.version !== 1 ||
+        !data.quiz ||
+        !Array.isArray(data.quiz.questions) ||
+        data.quiz.questions.length === 0
+      ) {
+        return null;
+      }
+      const qCount = data.quiz.questions.length;
+      const activeIndices = Array.isArray(data.activeIndices)
+        ? data.activeIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < qCount)
+        : data.quiz.questions.map((_, i) => i);
+      if (activeIndices.length === 0) return null;
+
+      const state = createQuizState(data.quiz, activeIndices);
+      state.isRetryWrongMode = Boolean(data.isRetryWrongMode);
+      state.shuffled = Boolean(data.shuffled);
+      if (
+        Array.isArray(data.optionOrders) &&
+        data.optionOrders.length === qCount
+      ) {
+        state.optionOrders = data.optionOrders;
+      }
+      if (Array.isArray(data.answers)) {
+        for (const pair of data.answers) {
+          if (!Array.isArray(pair) || pair.length !== 2) continue;
+          const [qIdx, optIdx] = pair;
+          const q = data.quiz.questions[qIdx];
+          if (
+            q &&
+            Number.isInteger(optIdx) &&
+            optIdx >= 0 &&
+            optIdx < q.options.length
+          ) {
+            state.answers.set(qIdx, optIdx);
+          }
+        }
+      }
+      return {
+        state,
+        fallbackTitle: typeof data.fallbackTitle === 'string' ? data.fallbackTitle : '',
+      };
+    }
+
     function saveQuizState(state, fallbackTitle, storage = getDefaultStorage()) {
       if (!storage || !state) return;
       try {
-        const payload = {
-          version: 1,
-          fallbackTitle: fallbackTitle || '',
-          quiz: state.quiz,
-          activeIndices: state.activeIndices,
-          optionOrders: state.optionOrders,
-          isRetryWrongMode: state.isRetryWrongMode,
-          shuffled: state.shuffled,
-          answers: Array.from(state.answers.entries()),
-        };
-        storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        storage.setItem(STORAGE_KEY, JSON.stringify(serializeQuizState(state, fallbackTitle)));
       } catch {
-        // Ignore quota / private-mode storage errors without interrupting quiz
+        // Clear stale smaller quiz if a large image-heavy quiz exceeds localStorage quota
+        try {
+          if (typeof storage.removeItem === 'function') storage.removeItem(STORAGE_KEY);
+        } catch {}
       }
     }
 
@@ -1327,53 +1596,66 @@
       try {
         const raw = storage.getItem(STORAGE_KEY);
         if (!raw) return null;
-        const data = JSON.parse(raw);
-        if (
-          !data ||
-          data.version !== 1 ||
-          !data.quiz ||
-          !Array.isArray(data.quiz.questions) ||
-          data.quiz.questions.length === 0
-        ) {
-          return null;
-        }
-        const qCount = data.quiz.questions.length;
-        const activeIndices = Array.isArray(data.activeIndices)
-          ? data.activeIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < qCount)
-          : data.quiz.questions.map((_, i) => i);
-        if (activeIndices.length === 0) return null;
-
-        const state = createQuizState(data.quiz, activeIndices);
-        state.isRetryWrongMode = Boolean(data.isRetryWrongMode);
-        state.shuffled = Boolean(data.shuffled);
-        if (
-          Array.isArray(data.optionOrders) &&
-          data.optionOrders.length === qCount
-        ) {
-          state.optionOrders = data.optionOrders;
-        }
-        if (Array.isArray(data.answers)) {
-          for (const pair of data.answers) {
-            if (!Array.isArray(pair) || pair.length !== 2) continue;
-            const [qIdx, optIdx] = pair;
-            const q = data.quiz.questions[qIdx];
-            if (
-              q &&
-              Number.isInteger(optIdx) &&
-              optIdx >= 0 &&
-              optIdx < q.options.length
-            ) {
-              state.answers.set(qIdx, optIdx);
-            }
-          }
-        }
-        return {
-          state,
-          fallbackTitle: typeof data.fallbackTitle === 'string' ? data.fallbackTitle : '',
-        };
+        return deserializeQuizState(JSON.parse(raw));
       } catch {
         return null;
       }
+    }
+
+    function openQuizDb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = indexedDB.open('docx_quiz_db', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('state')) {
+            req.result.createObjectStore('state');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistQuizStateAsync(state, fallbackTitle) {
+      const payload = serializeQuizState(state, fallbackTitle);
+      try {
+        const db = await openQuizDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('state', 'readwrite');
+          tx.objectStore('state').put(payload, STORAGE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        const ls = getDefaultStorage();
+        if (ls && typeof ls.removeItem === 'function') {
+          try { ls.removeItem(STORAGE_KEY); } catch {}
+        }
+        return;
+      } catch {
+        saveQuizState(state, fallbackTitle);
+      }
+    }
+
+    async function restoreQuizStateAsync() {
+      try {
+        const db = await openQuizDb();
+        const data = await new Promise((resolve, reject) => {
+          const tx = db.transaction('state', 'readonly');
+          const req = tx.objectStore('state').get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        const restored = deserializeQuizState(data);
+        if (restored) return restored;
+      } catch {
+        // Fall back to localStorage
+      }
+      return loadSavedQuizState();
     }
 
     function initApp() {
@@ -1579,12 +1861,29 @@
           promptEl.textContent = question.prompt;
           card.appendChild(promptEl);
 
+          const mediaMap = state.quiz.media || {};
+          if (Array.isArray(question.images) && question.images.length > 0) {
+            const imgWrap = document.createElement('div');
+            imgWrap.className = 'q-images';
+            for (const mediaKey of question.images) {
+              const src = mediaMap[mediaKey];
+              if (!src || !src.startsWith('data:image/')) continue;
+              const img = document.createElement('img');
+              img.className = 'q-img';
+              img.loading = 'lazy';
+              img.alt = `Hình minh họa Câu ${question.number}`;
+              img.src = src;
+              imgWrap.appendChild(img);
+            }
+            if (imgWrap.childNodes.length > 0) card.appendChild(imgWrap);
+          }
+
           if (question.warning) {
             const note = document.createElement('div');
             note.className = 'q-note';
             note.textContent =
               question.correctIndices.length === 0
-                ? 'Câu này không có đáp án in đậm trong file nên không chấm điểm được.'
+                ? 'Câu này không có đáp án đúng (in đậm / dấu X) trong file nên không chấm điểm được.'
                 : question.warning;
             card.appendChild(note);
           }
@@ -1610,20 +1909,39 @@
             labelEl.className = 'opt-label';
             labelEl.textContent = `${state.shuffled ? String.fromCharCode(65 + displayIdx) : opt.label}.`;
 
-            const textEl = document.createElement('span');
-            textEl.className = 'opt-text';
-            textEl.textContent = opt.text;
+            const contentEl = document.createElement('span');
+            contentEl.className = 'opt-content';
+
+            if (opt.text) {
+              const textEl = document.createElement('span');
+              textEl.className = 'opt-text';
+              textEl.textContent = opt.text;
+              contentEl.appendChild(textEl);
+            }
+
+            if (Array.isArray(opt.images) && opt.images.length > 0) {
+              for (const mediaKey of opt.images) {
+                const src = mediaMap[mediaKey];
+                if (!src || !src.startsWith('data:image/')) continue;
+                const img = document.createElement('img');
+                img.className = 'opt-img';
+                img.loading = 'lazy';
+                img.alt = `Hình đáp án ${opt.label} Câu ${question.number}`;
+                img.src = src;
+                contentEl.appendChild(img);
+              }
+            }
 
             const tagEl = document.createElement('span');
             tagEl.className = 'opt-tag';
 
-            btn.append(labelEl, textEl, tagEl);
+            btn.append(labelEl, contentEl, tagEl);
             btn.addEventListener('click', () => {
               const res = selectAnswer(currentState, qIdx, origOptIdx);
               if (res.status === 'locked') return;
               applyCardResult(card, question, origOptIdx, res.status);
               updateStats();
-              saveQuizState(currentState, currentFallbackTitle);
+              persistQuizStateAsync(currentState, currentFallbackTitle);
             });
             optList.appendChild(btn);
           });
@@ -1678,7 +1996,7 @@
           }
         }
         shuffleQuiz(currentState);
-        saveQuizState(currentState, currentFallbackTitle);
+        persistQuizStateAsync(currentState, currentFallbackTitle);
         renderQuiz(currentState, currentFallbackTitle);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1687,7 +2005,7 @@
         closeMobileMenu();
         if (!currentState) return;
         if (!retryWrongQuestions(currentState)) return;
-        saveQuizState(currentState, currentFallbackTitle);
+        persistQuizStateAsync(currentState, currentFallbackTitle);
         renderQuiz(currentState, currentFallbackTitle);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1696,7 +2014,7 @@
         closeMobileMenu();
         if (!currentState) return;
         resetQuiz(currentState);
-        saveQuizState(currentState, currentFallbackTitle);
+        persistQuizStateAsync(currentState, currentFallbackTitle);
         renderQuiz(currentState, currentFallbackTitle);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1710,7 +2028,7 @@
           const quizDoc = await parseDocxBuffer(buffer);
           const fallbackTitle = file.name.replace(/\.docx$/i, '');
           const nextState = createQuizState(quizDoc);
-          saveQuizState(nextState, fallbackTitle);
+          persistQuizStateAsync(nextState, fallbackTitle);
           renderQuiz(nextState, fallbackTitle);
           window.scrollTo({ top: 0, behavior: 'auto' });
         } catch (err) {
@@ -1776,10 +2094,11 @@
       btnReset.addEventListener('click', handleResetAll);
       btnSummaryReset.addEventListener('click', handleResetAll);
 
-      const saved = loadSavedQuizState();
-      if (saved) {
-        renderQuiz(saved.state, saved.fallbackTitle);
-      }
+      restoreQuizStateAsync().then((saved) => {
+        if (saved && !currentState) {
+          renderQuiz(saved.state, saved.fallbackTitle);
+        }
+      });
     }
 
     if (typeof document !== 'undefined') {

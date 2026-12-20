@@ -27,6 +27,7 @@ function loadAppScript(extraGlobals = {}) {
     Map,
     Set,
     Error,
+    btoa,
     ...extraGlobals,
   };
   vm.createContext(sandbox);
@@ -895,4 +896,105 @@ test('index.html includes collapsible mobile topbar menu for narrow screens', ()
   assert.match(html, /id="btn-menu"[^>]*aria-controls="topbar-actions"/);
   assert.match(html, /id="topbar-actions"/);
   assert.match(html, /@media\s*\(max-width:\s*640px\)/);
+});
+
+test('detects X/* marked options with NBSP, strips (1.2đ) header suffix, and skips empty D. option', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const docx = makeDocxBuffer([
+    p(r('Thực tế ảo')),
+    p(r('Câu 1 ')),
+    p(r('Cửa sổ nào tạo khung cảnh?')),
+    p(r('\u00a0\u00a0X\u00a0\u00a0 A. Scene View')),
+    p(r('\u00a0\u00a0\u00a0\u00a0 B. Hierarchy')),
+    p(r('\u00a0\u00a0\u00a0\u00a0 C. Inspector')),
+    p(r('Câu 79 (1.2đ) :')),
+    p(r('Muốn đưa tài nguyên vào Unity?')),
+    p(r('A. Copy vào Assets')),
+    p(r('  x   B. Kéo thả vào Project')),
+    p(r('Câu 84 (1.2đ) :')),
+    p(r('Tối ưu Material?')),
+    p(r('  X   A. 1 Material duy nhất.')),
+    p(r('B. Mỗi mặt một Material.')),
+    p(r('D.')),
+  ].join(''));
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.title, 'Thực tế ảo');
+  assert.equal(quiz.questions.length, 3);
+
+  assert.equal(quiz.questions[0].prompt, 'Cửa sổ nào tạo khung cảnh?');
+  assert.equal(quiz.questions[0].options[0].label, 'A');
+  assert.equal(quiz.questions[0].options[0].text, 'Scene View');
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+
+  assert.equal(quiz.questions[1].number, '79');
+  assert.equal(quiz.questions[1].prompt, 'Muốn đưa tài nguyên vào Unity?');
+  assert.deepEqual(quiz.questions[1].correctIndices, [1]);
+
+  assert.equal(quiz.questions[2].number, '84');
+  assert.equal(quiz.questions[2].options.length, 2);
+  assert.equal(quiz.questions[2].options[1].text, 'Mỗi mặt một Material.');
+  assert.deepEqual(quiz.questions[2].correctIndices, [0]);
+});
+
+test('extracts inline and standalone docx images via rels, deduplicates media, and ignores mc:Fallback and external links', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>
+  <Relationship Id="rIdExt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://evil.example/track.png" TargetMode="External"/>
+</Relationships>`;
+  const drawing = (rId) =>
+    `<w:r><w:drawing><wp:inline><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="${rId}"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
+  <w:body>
+    ${p(r('Câu 6'))}
+    ${p(r('Trong hình 5 chức năng nào?') + drawing('rId4') + `<w:r><mc:AlternateContent><mc:Choice>${''}</mc:Choice><mc:Fallback><w:pict><v:imagedata r:id="rId4"/></w:pict></mc:Fallback></mc:AlternateContent></w:r>`)}
+    ${p(r('  X  A. C'))}
+    ${p(r('B. D'))}
+    ${p(r('Câu 7'))}
+    ${p(r('Ảnh nằm đoạn riêng?'))}
+    ${p(drawing('rId4') + drawing('rIdExt'))}
+    ${p(r('  X  A. E'))}
+    ${p(r('B. A'))}
+  </w:body>
+</w:document>`;
+
+  const docx = buildZipBuffer([
+    { name: 'word/document.xml', content: documentXml },
+    { name: 'word/_rels/document.xml.rels', content: relsXml },
+    { name: 'word/media/image1.png', content: fakePng, method: 0 },
+  ]);
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions.length, 2);
+  assert.deepEqual(quiz.questions[0].images, ['word/media/image1.png']);
+  assert.deepEqual(quiz.questions[1].images, ['word/media/image1.png']);
+  assert.equal(Object.keys(quiz.media).length, 1);
+  assert.equal(
+    quiz.media['word/media/image1.png'],
+    `data:image/png;base64,${fakePng.toString('base64')}`
+  );
+});
+
+test('saveQuizState clears stale localStorage entry if setItem throws QuotaExceededError', () => {
+  const app = loadAppScript();
+  let removedKey = null;
+  const quotaStorage = {
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem(k) { removedKey = k; },
+  };
+  const state = app.createQuizState({
+    title: 'Big',
+    questions: [{ number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null }],
+    warnings: [],
+    media: {},
+  });
+  app.saveQuizState(state, 'Big', quotaStorage);
+  assert.equal(removedKey, 'docx_quiz_state_v1');
 });
