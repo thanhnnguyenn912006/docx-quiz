@@ -1,8 +1,8 @@
-# Docx Quiz — Trắc nghiệm trực tiếp từ file Word (`.docx`)
+# Docx Quiz — Trắc nghiệm trực tiếp từ file Word (`.docx`) & PDF
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Ứng dụng web **1 file HTML duy nhất** giúp nhập trực tiếp file trắc nghiệm Word (`.docx`) có đáp án đúng **in đậm** hoặc đánh dấu **`X`** (hỗ trợ cả hình ảnh nhúng) và tạo thành bài quiz đầy đủ toàn bộ câu hỏi, chấm đúng/sai ngay trên từng câu.
+Ứng dụng web **1 file HTML duy nhất** giúp nhập trực tiếp file trắc nghiệm Word (`.docx`) hoặc **PDF dạng chữ** có đáp án đúng **in đậm**, đánh dấu **`X`** hoặc **`*`** (hỗ trợ cả hình ảnh nhúng & lựa chọn 2 cột) và tạo thành bài quiz đầy đủ toàn bộ câu hỏi, chấm đúng/sai ngay trên từng câu.
 
 **Dùng ngay trên trình duyệt (điện thoại & máy tính):**
 https://thanhnnguyenn912006.github.io/docx-quiz/
@@ -11,10 +11,10 @@ https://thanhnnguyenn912006.github.io/docx-quiz/
 
 ## Tính năng chính
 
-- **Đọc trực tiếp file `.docx` không cần backend:** Tự giải nén ZIP và đọc `word/document.xml`, `word/styles.xml`, `word/_rels/document.xml.rels` và `word/media/*` bằng Web API có sẵn (`DecompressionStream`, `DOMParser`). File của bạn **không bao giờ rời khỏi máy**.
-- **Nhận diện đáp án linh hoạt (in đậm hoặc dấu `X`):** Hỗ trợ đáp án đánh dấu bằng **chữ in đậm** (kể cả kế thừa Style, bỏ qua cờ tắt `w:val="0"` và `<w:bCs/>` dư của Word) lẫn đáp án đánh dấu bằng **`X` / `*`** trước `A./B./C./D.`.
-- **Hiển thị hình ảnh nhúng trong đề:** Tự trích xuất ảnh PNG/JPEG/GIF/WebP trong đề câu hỏi và phương án, tái sử dụng ảnh trùng nhau để tiết kiệm bộ nhớ.
-- **Chịu được định dạng đề thi thực tế:** Hỗ trợ `Câu 1.`, `Câu 18:`, `Câu 79 (1.2đ) :`, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
+- **Đọc trực tiếp `.docx` (offline 100%) và `.pdf` ngay trên trình duyệt:** Tự giải nén `.docx` bằng Web API có sẵn (`DecompressionStream`, `DOMParser`) không cần mạng; khi nạp `.pdf` sẽ tự tải `pdf.js` theo nhu cầu để đọc chữ và cắt hình minh họa ngay trên máy bạn. File của bạn **không bao giờ rời khỏi máy**.
+- **Nhận diện đáp án linh hoạt (in đậm, dấu `X`, hoặc dấu `*`):** Hỗ trợ đáp án đánh dấu bằng **chữ in đậm**, ký tự **`X`**, hoặc dấu **`*`** (như đề xuất từ EduQuiz) trước `A./B./C./D.`.
+- **Hiển thị hình ảnh nhúng trong đề:** Tự trích xuất ảnh trong `.docx` (`word/media/*`) và tự cắt hình minh họa từ trang `.pdf` (nén WebP/JPEG gọn nhẹ).
+- **Chịu được định dạng đề thi thực tế:** Hỗ trợ `Câu 1.`, `Câu 18:`, `Câu 79 (1.2đ) :`, phương án 1 cột hoặc **2 cột ngang (`A/B`, `C/D`)**, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, tự lọc chân trang / `--- HẾT ---` của PDF, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
 - **Chấm đúng/sai ngay trên từng câu & tổng kết điểm:** Chọn đúng tô xanh; chọn sai tô đỏ và tự đánh dấu xanh đáp án đúng, kèm thanh tiến độ cố định. Khi làm xong tự tính **điểm thang 10** và **tỷ lệ %**.
 - **Làm lại câu sai & trộn đề:** Nút **Làm lại N câu sai** lọc riêng các câu vừa sai để ôn lặp lại; nút **Trộn đề** đảo cả thứ tự câu hỏi lẫn vị trí đáp án `A/B/C/D`.
 - **Tự lưu tiến độ & tối ưu điện thoại:** Tự động lưu bài đang làm vào `IndexedDB` (hỗ trợ cả file đề nhiều ảnh dung lượng lớn, dự phòng `localStorage`), thanh đầu trang thu gọn trên điện thoại, nút **Câu chưa làm** nhảy nhanh tới câu bỏ sót và **Dark Mode** tự động theo hệ thống.
@@ -43,7 +43,7 @@ Ví dụ:
 > C. Là bảo vệ máy tính khỏi Virus.\
 > D. Là những phần mềm chống Hacker.
 
-> **Giới hạn hiện tại:** Chỉ hỗ trợ `.docx` (không đọc `.doc` đời Word 97–2003, `.pdf`, file `.docx` đặt mật khẩu hoặc công thức Equation nhúng).
+> **Giới hạn hiện tại:** Hỗ trợ `.docx` và `.pdf` dạng chữ (chưa hỗ trợ `.doc` đời Word 97–2003, PDF dạng ảnh chụp/scan cần OCR, file đặt mật khẩu hoặc công thức Equation nhúng). Nạp `.pdf` cần có mạng lần đầu để tải `pdf.js`; `.docx` chạy offline 100%.
 
 ## Kiểm thử
 

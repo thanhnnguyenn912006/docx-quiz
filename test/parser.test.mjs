@@ -998,3 +998,100 @@ test('saveQuizState clears stale localStorage entry if setItem throws QuotaExcee
   app.saveQuizState(state, 'Big', quotaStorage);
   assert.equal(removedKey, 'docx_quiz_state_v1');
 });
+
+test('extractPdfImageBoxes tracks CTM save/transform/restore and ignores small footer/header logos', () => {
+  const app = loadAppScript();
+  const OPS = { save: 10, restore: 11, transform: 12, paintImageXObject: 85, paintInlineImageXObject: 86 };
+  const opList = {
+    fnArray: [
+      OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore, // footer logo 51x13 at yTop=816 (ignore)
+      OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore, // real diagram 473x122 at yTop=331 (keep)
+    ],
+    argsArray: [
+      [], [51, 0, 0, 13, 43, 14], ['img_footer'], [],
+      [], [473, 0, 0, 122, 81, 390], ['img_diagram'], [],
+    ],
+  };
+
+  const boxes = structuredClone(app.extractPdfImageBoxes(opList, OPS, 843));
+  assert.equal(boxes.length, 1);
+  assert.equal(boxes[0].x, 81);
+  assert.equal(boxes[0].yTop, 331);
+  assert.equal(boxes[0].w, 473);
+  assert.equal(boxes[0].h, 122);
+});
+
+test('parsePdfPages reconstructs fragmented Vietnamese text, splits 2-column options with * marker, attaches cropped images, and drops HẾT footer', () => {
+  const app = loadAppScript();
+  const H = 843;
+  const item = (x, yTop, w, str, fontName = 'f_norm') => ({
+    str,
+    width: w,
+    fontName,
+    transform: [11, 0, 0, 11, x, H - yTop],
+  });
+
+  const pages = [
+    {
+      pageNum: 1,
+      width: 596,
+      height: H,
+      items: [
+        item(42, 73, 120, 'eduquiz.vn'),
+        item(42, 292, 16, 'PH'),
+        item(58, 292, 8, 'Ầ'),
+        item(66, 292, 150, 'N 1. MICROSOFT PROJECT'),
+        item(42, 322, 34, 'Câu 1:'),
+        item(81, 322, 34, 'Hãy ch'),
+        item(115, 322, 7, 'ọ'),
+        item(122, 322, 56, 'n thao tác đ'),
+        item(178, 322, 6, 'ể'),
+        item(187, 322, 30, 'định?'),
+        // 2-col row with synthetic wide space item bridging columns
+        item(57, 472, 6, '*'),
+        item(66, 472, 12, 'A.'),
+        item(82, 472, 160, 'Network Diagram Format / Box'),
+        item(242, 472, 96, ' '),
+        item(315, 472, 11, 'B.'),
+        item(330, 472, 190, 'Collapse Box'),
+        item(57, 493, 12, 'C.'),
+        item(73, 493, 120, 'Layout'),
+        item(200, 493, 115, ' '),
+        item(315, 493, 12, 'D.'),
+        item(331, 493, 100, 'Align'),
+        // End-of-exam footer and page footer
+        item(120, 540, 220, '- - - - - H Ế T - - - - -'),
+        item(42, 560, 280, 'Lưu ý bản quyền: Tài liệu xuất bản từ EduQuiz'),
+        item(514, 825, 40, 'Trang 1 / 1'),
+      ],
+      imageBoxes: [
+        { x: 81, yTop: 331, w: 473, h: 122, dataUrl: 'data:image/webp;base64,AAAA' },
+      ],
+    },
+  ];
+
+  const quiz = structuredClone(app.parsePdfPages(pages));
+  assert.equal(quiz.questions.length, 1);
+  assert.equal(quiz.questions[0].number, '1');
+  assert.equal(quiz.questions[0].prompt, 'Hãy chọn thao tác để định?');
+  assert.deepEqual(quiz.questions[0].images, ['pdf_p1_i0']);
+  assert.equal(quiz.media['pdf_p1_i0'], 'data:image/webp;base64,AAAA');
+  assert.deepEqual(
+    quiz.questions[0].options.map((o) => `${o.label}:${o.text}`),
+    ['A:Network Diagram Format / Box', 'B:Collapse Box', 'C:Layout', 'D:Align']
+  );
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+  assert.deepEqual(quiz.warnings, []);
+
+  assert.throws(() => app.parsePdfPages([{ pageNum: 1, width: 596, height: 843, items: [], imageBoxes: [] }]), /PDF/i);
+});
+
+test('index.html accepts .pdf on file input and detects %PDF- magic bytes', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.match(html, /id="file-input"[^>]*accept="[^"]*\.pdf/);
+  const app = loadAppScript();
+  const pdfMagic = toArrayBuffer(Buffer.from('%PDF-1.7\n', 'ascii'));
+  const zipMagic = toArrayBuffer(Buffer.from('PK\x03\x04', 'binary'));
+  assert.equal(app.isPdfBuffer(pdfMagic), true);
+  assert.equal(app.isPdfBuffer(zipMagic), false);
+});

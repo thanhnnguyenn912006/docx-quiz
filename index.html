@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trắc nghiệm từ file Word (.docx)</title>
+  <title>Trắc nghiệm từ file Word (.docx) & PDF</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -336,6 +336,21 @@
       color: var(--warn-text);
     }
 
+    .banner-info {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      margin-top: 16px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .topbar .banner-info {
+      margin: 10px 0 2px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+
     .banner-warn ul {
       margin: 6px 0 0;
       padding-left: 20px;
@@ -555,17 +570,18 @@
   </style>
 </head>
 <body>
-  <input id="file-input" class="sr-only" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  <input id="file-input" class="sr-only" type="file" accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf">
 
   <section id="import-view" class="container">
     <div class="import-wrap">
-      <h1>Trắc nghiệm từ file Word (.docx)</h1>
-      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> có đáp án đúng <strong>in đậm</strong> hoặc đánh dấu <strong>X</strong> (hỗ trợ cả hình ảnh) để tạo bài quiz chấm ngay trên từng câu. Chạy hoàn toàn offline trên máy bạn.</p>
-      <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx">
-        <div class="dropzone-title">Kéo thả file .docx vào đây</div>
+      <h1>Trắc nghiệm từ file Word (.docx) &amp; PDF</h1>
+      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> hoặc <strong>.pdf</strong> có đáp án đúng <strong>in đậm</strong>, đánh dấu <strong>X</strong> hoặc <strong>*</strong> (hỗ trợ cả hình ảnh) để tạo bài quiz chấm ngay trên từng câu.</p>
+      <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx hoặc pdf">
+        <div class="dropzone-title">Kéo thả file .docx hoặc .pdf vào đây</div>
         <div class="dropzone-sub">hoặc bấm nút bên dưới để chọn file từ máy</div>
-        <span class="btn btn-primary">Chọn file .docx</span>
+        <span class="btn btn-primary">Chọn file .docx / .pdf</span>
       </label>
+      <div id="import-status" class="banner banner-info hidden" role="status" aria-live="polite"></div>
       <div id="import-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
     </div>
   </section>
@@ -594,6 +610,7 @@
         <div class="progress-track" aria-hidden="true">
           <div id="progress-fill" class="progress-fill"></div>
         </div>
+        <div id="quiz-status" class="banner banner-info hidden" role="status" aria-live="polite"></div>
         <div id="quiz-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
       </div>
     </header>
@@ -1380,6 +1397,435 @@
       return parseDocxXml(documentXml, stylesXml, parseXmlFn, relsXml, mediaBytes);
     }
 
+    function isPdfBuffer(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const limit = Math.min(bytes.length - 5, 16);
+      for (let i = 0; i <= limit; i++) {
+        if (
+          bytes[i] === 0x25 &&
+          bytes[i + 1] === 0x50 &&
+          bytes[i + 2] === 0x44 &&
+          bytes[i + 3] === 0x46 &&
+          bytes[i + 4] === 0x2d
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function mulPdfMatrix(m1, m2) {
+      return [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+      ];
+    }
+
+    function extractPdfImageBoxes(opList, opsEnum, pageHeight) {
+      let ctm = [1, 0, 0, 1, 0, 0];
+      const stack = [];
+      const boxes = [];
+      if (!opList || !opList.fnArray) return boxes;
+      for (let i = 0; i < opList.fnArray.length; i++) {
+        const fn = opList.fnArray[i];
+        const args = opList.argsArray[i];
+        if (fn === opsEnum.save) {
+          stack.push(ctm);
+        } else if (fn === opsEnum.restore) {
+          ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
+        } else if (fn === opsEnum.transform) {
+          ctm = mulPdfMatrix(ctm, args);
+        } else if (
+          fn === opsEnum.paintImageXObject ||
+          fn === opsEnum.paintInlineImageXObject
+        ) {
+          const pts = [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+          ].map(([x, y]) => [
+            ctm[0] * x + ctm[2] * y + ctm[4],
+            ctm[1] * x + ctm[3] * y + ctm[5],
+          ]);
+          const xs = pts.map((p) => p[0]);
+          const ys = pts.map((p) => p[1]);
+          const x = Math.min(...xs);
+          const w = Math.max(...xs) - x;
+          const h = Math.max(...ys) - Math.min(...ys);
+          const yTop = pageHeight - Math.max(...ys);
+          // Skip tiny header/footer logos and full-page background watermarks
+          if (w >= 25 && h >= 22 && yTop < pageHeight - 40 && !(w > 540 && h > 740)) {
+            boxes.push({ x, yTop, w, h });
+          }
+        }
+      }
+      return boxes;
+    }
+
+    function buildPdfPageRows(items, pageHeight) {
+      const cleaned = [];
+      for (const it of items || []) {
+        if (!it || !it.str || !it.str.trim()) continue;
+        const tr = it.transform || [1, 0, 0, 1, 0, 0];
+        const x = tr[4];
+        const yTop = pageHeight - tr[5];
+        const w = it.width || 0;
+        if (yTop > pageHeight - 35) continue;
+        const isBold = Boolean(it.isBold || /bold|black|heavy|demi/i.test(it.fontName || ''));
+        cleaned.push({ str: it.str, x, xEnd: x + w, yTop, isBold });
+      }
+      cleaned.sort((a, b) => (Math.abs(a.yTop - b.yTop) <= 3.5 ? a.x - b.x : a.yTop - b.yTop));
+
+      const rows = [];
+      for (const it of cleaned) {
+        const lastRow = rows[rows.length - 1];
+        if (lastRow && Math.abs(lastRow.yTop - it.yTop) <= 3.5) {
+          lastRow.items.push(it);
+        } else {
+          rows.push({ yTop: it.yTop, items: [it] });
+        }
+      }
+
+      return rows
+        .map((row) => {
+          row.items.sort((a, b) => a.x - b.x);
+          const cols = [];
+          for (const it of row.items) {
+            const col = cols[cols.length - 1];
+            const nonSpace = it.str.replace(/\s+/g, '').length;
+            if (!col) {
+              cols.push({
+                x: it.x,
+                xEnd: it.xEnd,
+                text: it.str,
+                totalChars: nonSpace,
+                boldChars: it.isBold ? nonSpace : 0,
+              });
+              continue;
+            }
+            const gap = it.x - col.xEnd;
+            if (gap > 18) {
+              cols.push({
+                x: it.x,
+                xEnd: it.xEnd,
+                text: it.str,
+                totalChars: nonSpace,
+                boldChars: it.isBold ? nonSpace : 0,
+              });
+            } else {
+              const needSpace = gap > 1.8 && !/\s$/.test(col.text) && !/^\s/.test(it.str);
+              col.text += (needSpace ? ' ' : '') + it.str;
+              col.xEnd = Math.max(col.xEnd, it.xEnd);
+              col.totalChars += nonSpace;
+              if (it.isBold) col.boldChars += nonSpace;
+            }
+          }
+          return {
+            yTop: row.yTop,
+            cols: cols
+              .map((c) => ({
+                x: Math.round(c.x),
+                xEnd: Math.round(c.xEnd),
+                text: c.text.replace(/\s+/g, ' ').trim(),
+                totalChars: c.totalChars,
+                boldChars: c.boldChars,
+              }))
+              .filter((c) => c.text),
+          };
+        })
+        .filter((r) => r.cols.length > 0);
+    }
+
+    const PDF_SECTION_RE = /^PHẦN\s*\d+/i;
+    const PDF_END_RE = /^(?:-\s*){3,}\s*H\s*Ế\s*T\s*(?:-\s*){3,}$/i;
+    const PDF_BOILERPLATE_RE =
+      /eduquiz\.vn|quét luyện đề|họ và tên|mssv:|lớp\s*\/\s*ngành|phòng thi:|số câu hỏi:|hình thức:|kỳ thi kết thúc|đại học kinh doanh|^nội$/i;
+
+    function parsePdfPages(pagesData) {
+      const titleCandidates = [];
+      const rawQuestions = [];
+      const media = {};
+      let curQ = null;
+      let curRowCols = [];
+
+      for (const page of pagesData || []) {
+        const rows = buildPdfPageRows(page.items, page.height);
+        const imgs = (page.imageBoxes || []).map((im, idx) => ({
+          ...im,
+          key: `pdf_p${page.pageNum}_i${idx}`,
+        }));
+
+        const events = [
+          ...rows.map((r) => ({ type: 'row', y: r.yTop, row: r })),
+          ...imgs.map((im) => ({ type: 'img', y: im.yTop, img: im })),
+        ].sort((a, b) => a.y - b.y);
+
+        for (const ev of events) {
+          if (ev.type === 'img') {
+            if (!curQ || !ev.img.dataUrl || !ev.img.dataUrl.startsWith('data:image/')) continue;
+            media[ev.img.key] = ev.img.dataUrl;
+            if (curQ.options.length === 0) {
+              curQ.images.push(ev.img.key);
+            } else {
+              const targetCol = curRowCols.find(
+                (rc) => ev.img.x >= rc.x - 30 && ev.img.x <= rc.xMax
+              );
+              const targetOpt = targetCol ? targetCol.opt : curQ.options[curQ.options.length - 1];
+              targetOpt.images.push(ev.img.key);
+            }
+            continue;
+          }
+
+          const r = ev.row;
+          const fullLine = r.cols.map((c) => c.text).join(' ');
+          if (PDF_SECTION_RE.test(r.cols[0].text) || PDF_END_RE.test(fullLine)) {
+            curQ = null;
+            curRowCols = [];
+            continue;
+          }
+
+          const qm = r.cols[0].text.match(QUESTION_RE);
+          if (qm && r.cols[0].x < 100) {
+            const restCols = r.cols.slice(1).map((c) => c.text).join(' ');
+            const prompt0 = [qm[2].trim(), restCols].filter(Boolean).join(' ');
+            curQ = {
+              number: qm[1],
+              promptLines: prompt0 ? [prompt0] : [],
+              images: [],
+              options: [],
+            };
+            rawQuestions.push(curQ);
+            curRowCols = [];
+            continue;
+          }
+
+          if (!curQ) {
+            if (rawQuestions.length === 0 && page.pageNum === 1 && !PDF_BOILERPLATE_RE.test(fullLine)) {
+              titleCandidates.push(fullLine);
+            }
+            continue;
+          }
+
+          const colMatches = r.cols.map((c) => c.text.match(OPTION_PREFIX_RE));
+          if (colMatches.some(Boolean)) {
+            curRowCols = [];
+            for (let i = 0; i < r.cols.length; i++) {
+              const c = r.cols[i];
+              const m = colMatches[i];
+              if (m) {
+                const body = (m[4] !== undefined ? m[4] : m[6]).trim();
+                const opt = {
+                  label: (m[3] || m[5]).toUpperCase(),
+                  text: body,
+                  images: [],
+                  explicitMark: Boolean(m[1] || m[2]),
+                  bodyTotal: c.totalChars,
+                  bodyBold: c.boldChars,
+                  prefixBold: false,
+                  listMarkerBold: false,
+                };
+                curQ.options.push(opt);
+                const nextColX = i + 1 < r.cols.length ? r.cols[i + 1].x - 10 : Infinity;
+                curRowCols.push({ x: c.x, xMax: nextColX, opt });
+              } else if (curRowCols.length > 0) {
+                const prev = curRowCols[curRowCols.length - 1].opt;
+                prev.text = prev.text ? prev.text + ' ' + c.text : c.text;
+                prev.bodyTotal += c.totalChars;
+                prev.bodyBold += c.boldChars;
+              }
+            }
+          } else if (curQ.options.length === 0) {
+            curQ.promptLines.push(fullLine);
+          } else {
+            for (const c of r.cols) {
+              let target = null;
+              for (const rc of curRowCols) {
+                if (c.x >= rc.x - 15 && c.x < rc.xMax) target = rc.opt;
+              }
+              if (!target) target = curQ.options[curQ.options.length - 1];
+              target.text = target.text ? target.text + ' ' + c.text : c.text;
+              target.bodyTotal += c.totalChars;
+              target.bodyBold += c.boldChars;
+            }
+          }
+        }
+      }
+
+      if (rawQuestions.length === 0) {
+        throw new Error(
+          'Không tìm thấy câu hỏi nào trong file PDF (lưu ý: chưa hỗ trợ PDF dạng ảnh chụp/scan).'
+        );
+      }
+
+      const questions = rawQuestions.map((q) => {
+        const cleanOpts = q.options.filter((o) => o.text || o.images.length > 0);
+        const { correctIndices, warning } = detectCorrectIndices(cleanOpts);
+        return {
+          number: q.number,
+          prompt: q.promptLines.join('\n').trim(),
+          images: q.images,
+          options: cleanOpts.map((o) => ({ label: o.label, text: o.text, images: o.images })),
+          correctIndices,
+          warning,
+        };
+      });
+
+      const missingAnswer = [];
+      const multiAnswer = [];
+      const noOptions = [];
+      for (const q of questions) {
+        if (q.options.length === 0) noOptions.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length === 0) missingAnswer.push(`Câu ${q.number}`);
+        else if (q.correctIndices.length > 1) multiAnswer.push(`Câu ${q.number}`);
+      }
+
+      const warnings = [];
+      if (missingAnswer.length > 0) {
+        warnings.push(
+          `Không nhận diện được đáp án đúng (in đậm / dấu X / *) ở ${missingAnswer.length} câu: ${missingAnswer.join(', ')}`
+        );
+      }
+      if (multiAnswer.length > 0) {
+        warnings.push(
+          `Có nhiều đáp án được đánh dấu ở ${multiAnswer.length} câu: ${multiAnswer.join(', ')}`
+        );
+      }
+      if (noOptions.length > 0) {
+        warnings.push(
+          `Không tách được lựa chọn ở ${noOptions.length} câu: ${noOptions.join(', ')}`
+        );
+      }
+
+      return {
+        title: titleCandidates.join(' ').trim(),
+        questions,
+        media,
+        warnings,
+      };
+    }
+
+    let _pdfJsPromise = null;
+    // shortcut: pdf.js is loaded on-demand from jsDelivr CDN when importing .pdf so .docx stays zero-dependency and offline.
+    async function loadPdfJs() {
+      if (!_pdfJsPromise) {
+        _pdfJsPromise = (async () => {
+          const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build';
+          const lib = await import(`${base}/pdf.min.mjs`);
+          try {
+            const resp = await fetch(`${base}/pdf.worker.min.mjs`);
+            if (resp.ok) {
+              const workerBlob = new Blob([await resp.text()], { type: 'text/javascript' });
+              lib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
+            } else {
+              lib.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`;
+            }
+          } catch {
+            lib.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`;
+          }
+          return lib;
+        })().catch(() => {
+          _pdfJsPromise = null;
+          throw new Error(
+            'Không tải được bộ đọc PDF (cần kết nối mạng khi nạp file .pdf lần đầu).'
+          );
+        });
+      }
+      return _pdfJsPromise;
+    }
+
+    function encodeCropCanvas(cropCanvas) {
+      const webp = cropCanvas.toDataURL('image/webp', 0.82);
+      if (webp.startsWith('data:image/webp')) return webp;
+      return cropCanvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    async function parsePdfBuffer(arrayBuffer, onProgress = null) {
+      if (onProgress) onProgress('Đang tải bộ đọc PDF...');
+      const pdfjsLib = await loadPdfJs();
+      let pdfDoc;
+      try {
+        pdfDoc = await pdfjsLib.getDocument({
+          data: new Uint8Array(arrayBuffer),
+          verbosity: 0,
+        }).promise;
+      } catch {
+        throw new Error('File PDF bị lỗi, có mật khẩu hoặc không đọc được.');
+      }
+
+      const pagesData = [];
+      const pageCanvas = document.createElement('canvas');
+      const pageCtx = pageCanvas.getContext('2d');
+      const cropCanvas = document.createElement('canvas');
+      const cropCtx = cropCanvas.getContext('2d');
+      const RENDER_SCALE = 1.5;
+
+      for (let p = 1; p <= pdfDoc.numPages; p++) {
+        if (onProgress) onProgress(`Đang đọc file PDF: trang ${p} / ${pdfDoc.numPages}...`);
+        const page = await pdfDoc.getPage(p);
+        const vp1 = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        const opList = await page.getOperatorList();
+        const imageBoxes = extractPdfImageBoxes(opList, pdfjsLib.OPS, vp1.height);
+
+        const enrichedItems = tc.items.map((it) => {
+          let isBold = /bold|black|heavy|demi/i.test(it.fontName || '');
+          if (!isBold && it.fontName && page.commonObjs && page.commonObjs.has(it.fontName)) {
+            try {
+              const fObj = page.commonObjs.get(it.fontName);
+              if (fObj && (fObj.bold || /bold|black|heavy|demi/i.test(fObj.name || ''))) {
+                isBold = true;
+              }
+            } catch {}
+          }
+          return { ...it, isBold };
+        });
+
+        if (imageBoxes.length > 0 && pageCtx && cropCtx) {
+          const vpRender = page.getViewport({ scale: RENDER_SCALE });
+          pageCanvas.width = Math.ceil(vpRender.width);
+          pageCanvas.height = Math.ceil(vpRender.height);
+          pageCtx.fillStyle = '#ffffff';
+          pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          await page.render({ canvasContext: pageCtx, viewport: vpRender }).promise;
+
+          for (const box of imageBoxes) {
+            const pad = 2;
+            const sx = Math.max(0, Math.floor((box.x - pad) * RENDER_SCALE));
+            const sy = Math.max(0, Math.floor((box.yTop - pad) * RENDER_SCALE));
+            const sw = Math.min(pageCanvas.width - sx, Math.ceil((box.w + pad * 2) * RENDER_SCALE));
+            const sh = Math.min(pageCanvas.height - sy, Math.ceil((box.h + pad * 2) * RENDER_SCALE));
+            if (sw > 4 && sh > 4) {
+              cropCanvas.width = sw;
+              cropCanvas.height = sh;
+              cropCtx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+              box.dataUrl = encodeCropCanvas(cropCanvas);
+            }
+          }
+        }
+
+        pagesData.push({
+          pageNum: p,
+          width: vp1.width,
+          height: vp1.height,
+          items: enrichedItems,
+          imageBoxes,
+        });
+        page.cleanup();
+      }
+
+      pageCanvas.width = 0;
+      pageCanvas.height = 0;
+      cropCanvas.width = 0;
+      cropCanvas.height = 0;
+      await pdfDoc.destroy();
+      return parsePdfPages(pagesData);
+    }
+
     const STORAGE_KEY = 'docx_quiz_state_v1';
 
     function shuffleArray(items, rng = Math.random) {
@@ -1663,6 +2109,8 @@
       const importView = document.getElementById('import-view');
       const quizView = document.getElementById('quiz-view');
       const dropzone = document.getElementById('dropzone');
+      const importStatus = document.getElementById('import-status');
+      const quizStatus = document.getElementById('quiz-status');
       const importError = document.getElementById('import-error');
       const quizError = document.getElementById('quiz-error');
       const quizTitle = document.getElementById('quiz-title');
@@ -1694,7 +2142,21 @@
       let cardEls = [];
       let lastJumpedPos = -1;
 
+      function showStatus(message) {
+        const target = quizView.classList.contains('hidden') ? importStatus : quizStatus;
+        target.textContent = message;
+        target.classList.remove('hidden');
+      }
+
+      function clearStatus() {
+        importStatus.classList.add('hidden');
+        importStatus.textContent = '';
+        quizStatus.classList.add('hidden');
+        quizStatus.textContent = '';
+      }
+
       function showError(message) {
+        clearStatus();
         const target = quizView.classList.contains('hidden') ? importError : quizError;
         target.textContent = message;
         target.classList.remove('hidden');
@@ -1883,7 +2345,7 @@
             note.className = 'q-note';
             note.textContent =
               question.correctIndices.length === 0
-                ? 'Câu này không có đáp án đúng (in đậm / dấu X) trong file nên không chấm điểm được.'
+                ? 'Câu này không có đáp án đúng (in đậm / dấu X / *) trong file nên không chấm điểm được.'
                 : question.warning;
             card.appendChild(note);
           }
@@ -2023,17 +2485,23 @@
         closeMobileMenu();
         if (!file) return;
         clearErrors();
+        clearStatus();
         try {
           const buffer = await file.arrayBuffer();
-          const quizDoc = await parseDocxBuffer(buffer);
-          const fallbackTitle = file.name.replace(/\.docx$/i, '');
+          const isPdf = isPdfBuffer(buffer) || /\.pdf$/i.test(file.name);
+          const quizDoc = isPdf
+            ? await parsePdfBuffer(buffer, showStatus)
+            : await parseDocxBuffer(buffer);
+          const fallbackTitle = file.name.replace(/\.(docx|pdf)$/i, '');
           const nextState = createQuizState(quizDoc);
+          clearStatus();
           persistQuizStateAsync(nextState, fallbackTitle);
           renderQuiz(nextState, fallbackTitle);
           window.scrollTo({ top: 0, behavior: 'auto' });
         } catch (err) {
-          showError(err && err.message ? err.message : 'Không đọc được file .docx.');
+          showError(err && err.message ? err.message : 'Không đọc được file.');
         } finally {
+          clearStatus();
           fileInput.value = '';
         }
       }
