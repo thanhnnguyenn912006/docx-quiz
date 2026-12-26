@@ -1280,3 +1280,189 @@ test('saveQuizState preserves explanation fields and index.html defines .q-expla
   assert.match(html, /\.q-explanation\b/);
   assert.match(html, /q-explanation-title/);
 });
+
+test('normalizeSearchText and filterQuestionIndices match Vietnamese without diacritics and avoid leaking hidden explanations', () => {
+  const app = loadAppScript();
+  const quiz = {
+    title: 'Mạng máy tính',
+    questions: [
+      {
+        number: '1',
+        prompt: 'Dịch vụ mạng DNS dùng để làm gì?',
+        options: [{ label: 'A', text: 'Phân giải tên miền' }, { label: 'B', text: 'Cấp IP' }],
+        correctIndices: [0],
+        explanation: 'DHCP mới là dịch vụ cấp địa chỉ tự động.',
+      },
+      {
+        number: '44',
+        prompt: 'Một mạng con lớp A mượn 21 bit chia Subnet Mask là gì?',
+        options: [{ label: 'A', text: '255.255.255.248' }, { label: 'B', text: '255.0.0.0' }],
+        correctIndices: [0],
+        explanation: 'Mẹo nhớ nhanh cho octet cuối.',
+      },
+    ],
+    warnings: [],
+  };
+
+  assert.equal(app.normalizeSearchText('Mạng Máy Tính — Địa chỉ ĐẶC biệt'), 'mang may tinh — dia chi dac biet');
+  // Diacritic-insensitive prompt search
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'mang con lop a')), [1]);
+  // Question number search
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'cau 44')), [1]);
+  // Option text search
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'phan giai ten')), [0]);
+  // Hidden explanation does NOT match when not revealed (prevents spoiling answers)
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'dhcp')), []);
+  // Revealed explanation DOES match (e.g. after answering or in study mode)
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'dhcp', new Set([0]))), [0]);
+  assert.deepEqual(structuredClone(app.filterQuestionIndices(quiz, [0, 1], 'meo nho', true)), [1]);
+});
+
+test('toggleBookmark and startBookmarkPractice manage bookmarks and filter bookmarked questions', () => {
+  const app = loadAppScript();
+  let bm = app.toggleBookmark([], 2);
+  bm = app.toggleBookmark(bm, 0);
+  bm = app.toggleBookmark(bm, 2); // toggles off
+  assert.deepEqual(structuredClone(bm), [0]);
+
+  const state = app.createQuizState({
+    title: 'BM test',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Q2', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+      { number: '3', prompt: 'Q3', options: [{ label: 'A', text: 'a' }], correctIndices: [0], warning: null },
+    ],
+    warnings: [],
+  });
+  assert.equal(app.startBookmarkPractice(state, []), false);
+  assert.equal(app.startBookmarkPractice(state, [2, 0]), true);
+  assert.equal(state.mode, 'practice');
+  assert.equal(state.isBookmarkOnlyMode, true);
+  assert.deepEqual(structuredClone(state.activeIndices), [0, 2]);
+});
+
+test('exam mode allows changing choices before submit, hides scores until submit, grades unanswered as wrong, and supports retryWrongQuestions', () => {
+  const app = loadAppScript();
+  const state = app.createQuizState({
+    title: 'Exam demo',
+    questions: [
+      { number: '1', prompt: 'Q1', options: [{ label: 'A', text: 'ok' }, { label: 'B', text: 'no' }], correctIndices: [0], warning: null },
+      { number: '2', prompt: 'Q2', options: [{ label: 'A', text: 'no' }, { label: 'B', text: 'ok' }], correctIndices: [1], warning: null },
+      { number: '3', prompt: 'Q3', options: [{ label: 'A', text: 'ok' }, { label: 'B', text: 'no' }], correctIndices: [0], warning: null },
+      { number: '4', prompt: 'Q4', options: [{ label: 'A', text: 'ok' }, { label: 'B', text: 'no' }], correctIndices: [0], warning: null },
+    ],
+    warnings: [],
+  });
+
+  const started = app.startExamSession(state, { count: 3, durationMin: 15, shuffleOptions: true }, () => 0);
+  assert.equal(started, true);
+  assert.equal(state.mode, 'exam');
+  assert.equal(state.activeIndices.length, 3);
+  assert.equal(state.examDurationSec, 900);
+  assert.equal(state.examRemainingSec, 900);
+  assert.equal(state.examSubmitted, false);
+
+  const [qFirst, qSecond, qThird] = state.activeIndices;
+  // Pick wrong first, then change mind to right before submitting
+  const pick1 = structuredClone(app.selectAnswer(state, qFirst, 1));
+  assert.deepEqual(pick1, { changed: true, status: 'selected' });
+  const pick2 = structuredClone(app.selectAnswer(state, qFirst, state.quiz.questions[qFirst].correctIndices[0]));
+  assert.deepEqual(pick2, { changed: true, status: 'selected' });
+  // Answer second question wrongly, leave third unanswered
+  const wrongIdxSecond = state.quiz.questions[qSecond].correctIndices[0] === 0 ? 1 : 0;
+  app.selectAnswer(state, qSecond, wrongIdxSecond);
+
+  // Before submit: score and correct/wrong remain hidden (0)
+  const midStats = structuredClone(app.getQuizStats(state));
+  assert.equal(midStats.answered, 2);
+  assert.equal(midStats.correct, 0);
+  assert.equal(midStats.wrong, 0);
+  assert.equal(midStats.completed, false);
+  assert.equal(app.getQuestionMapStatus(state, qFirst), 'selected');
+  assert.equal(app.getQuestionMapStatus(state, qThird), 'unanswered');
+
+  // Simulate 120 seconds elapsed and submit
+  state.examRemainingSec = 780;
+  const attempt = structuredClone(app.submitExam(state, 1700000000000));
+  assert.equal(state.examSubmitted, true);
+  assert.equal(attempt.mode, 'exam');
+  assert.equal(attempt.correct, 1);
+  assert.equal(attempt.wrong, 2); // 1 answered wrong + 1 unanswered
+  assert.equal(attempt.total, 3);
+  assert.equal(attempt.score10, 3.33);
+  assert.equal(attempt.durationSec, 120);
+
+  // Locked after submit
+  assert.deepEqual(structuredClone(app.selectAnswer(state, qThird, 0)), { changed: false, status: 'locked' });
+  assert.equal(app.getQuestionMapStatus(state, qFirst), 'correct');
+  assert.equal(app.getQuestionMapStatus(state, qSecond), 'wrong');
+  assert.equal(app.getQuestionMapStatus(state, qThird), 'wrong');
+
+  // Retry wrong after exam picks both wrong AND unanswered questions in practice mode
+  assert.deepEqual(structuredClone(app.getWrongQuestionIndices(state)), [qSecond, qThird]);
+  assert.equal(app.retryWrongQuestions(state), true);
+  assert.equal(state.mode, 'practice');
+  assert.equal(state.examSubmitted, false);
+  assert.deepEqual(structuredClone(state.activeIndices), [qSecond, qThird]);
+});
+
+test('study mode ignores answer clicks, formatDuration formats timers, and history/meta/migration helpers round-trip cleanly', () => {
+  const app = loadAppScript();
+  const quizDoc = {
+    title: 'Mạng',
+    questions: [
+      { number: '1', prompt: 'Q1', images: [], options: [{ label: 'A', text: 'a', images: [] }], correctIndices: [0], warning: null, explanation: 'Giải thích', explanationImages: [] },
+    ],
+    media: { img1: 'data:image/webp;base64,AA==' },
+    warnings: [],
+  };
+
+  const state = app.createQuizState(quizDoc);
+  state.mode = 'study';
+  assert.deepEqual(structuredClone(app.selectAnswer(state, 0, 0)), { changed: false, status: 'study' });
+  assert.equal(state.answers.size, 0);
+
+  assert.equal(app.formatDuration(0), '00:00');
+  assert.equal(app.formatDuration(65), '01:05');
+  assert.equal(app.formatDuration(3661), '01:01:01');
+
+  let hist = [];
+  hist = app.recordAttempt(hist, { mode: 'practice', score10: 7, correct: 7, wrong: 3, total: 10, accuracyPct: 70, durationSec: 60, finishedAt: 1 });
+  hist = app.recordAttempt(hist, { mode: 'exam', score10: 9, correct: 9, wrong: 1, total: 10, accuracyPct: 90, durationSec: 90, finishedAt: 2 });
+  const hStats = structuredClone(app.getHistoryStats(hist));
+  assert.deepEqual(hStats, { count: 2, bestScore10: 9, avgScore10: 8, lastScore10: 9 });
+
+  const meta = structuredClone(app.createDeckMeta('deck_1', quizDoc, 'mang.pdf', 1000));
+  assert.equal(meta.questionCount, 1);
+  assert.equal(meta.explanationCount, 1);
+  assert.equal(meta.imageCount, 1);
+
+  // Legacy v1 migration preserves answers
+  const legacyState = app.createQuizState(quizDoc);
+  app.selectAnswer(legacyState, 0, 0);
+  const legacyPayload = app.serializeQuizState(legacyState, 'Fallback');
+  const migrated = structuredClone(app.migrateLegacyDataToDeck(legacyPayload, 2000));
+  assert.ok(migrated);
+  assert.equal(migrated.meta.title, 'Mạng');
+  assert.equal(migrated.meta.session.answers.length, 1);
+  assert.equal(migrated.data.quiz.questions.length, 1);
+});
+
+test('every document.getElementById reference in index.html matches a real HTML element id and avoids innerHTML', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch);
+  const markup = html.slice(0, scriptMatch.index);
+  const script = scriptMatch[1];
+
+  const missing = [];
+  const idRe = /getElementById\(\s*['"]([^'"]+)['"]\s*\)/g;
+  let m;
+  while ((m = idRe.exec(script)) !== null) {
+    if (!new RegExp(`id="${m[1]}"`).test(markup)) {
+      missing.push(m[1]);
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.equal(/\.innerHTML\s*=/.test(script), false, 'script must never assign innerHTML');
+});

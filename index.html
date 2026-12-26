@@ -521,6 +521,12 @@
       color: var(--err-text);
     }
 
+    .opt-btn.is-selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
     .opt-btn.is-dimmed {
       opacity: 0.72;
     }
@@ -556,12 +562,592 @@
       margin-top: 8px;
     }
 
+    /* Library View */
+    .lib-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .lib-brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .lib-brand p {
+      margin: 3px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .dropzone.is-compact {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .dropzone.is-compact .dropzone-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .deck-section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 8px 0 12px;
+    }
+
+    .deck-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .deck-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .deck-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .deck-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .deck-file-badge {
+      flex: 0 0 auto;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+
+    .deck-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .deck-chip {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .deck-chip.star { background: var(--warn-bg); color: var(--warn-text); }
+    .deck-chip.score { background: var(--primary-soft); color: var(--primary); }
+    .deck-chip.progress { background: var(--ok-bg); color: var(--ok-text); }
+
+    .deck-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .deck-actions .btn {
+      padding: 7px 12px;
+      font-size: 0.86rem;
+    }
+
+    .btn-danger-ghost {
+      margin-left: auto;
+      color: var(--err-text);
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+    }
+
+    .btn-ok {
+      background: var(--ok-border);
+      border-color: var(--ok-border);
+      color: #ffffff;
+    }
+
+    .btn-ok:hover {
+      filter: brightness(0.94);
+    }
+
+    /* Mode Tabs, Search, Timer, Bookmark */
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+
+    .exam-timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      white-space: nowrap;
+    }
+
+    .exam-timer.is-urgent {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+      flex: 0 0 auto;
+    }
+
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .mode-tab.is-active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 200px;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 6px 76px 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 0;
+      border-color: var(--primary);
+    }
+
+    .search-count {
+      position: absolute;
+      right: 28px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .q-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-bookmark {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 0.95rem;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, color 0.12s;
+    }
+
+    .btn-bookmark:hover {
+      border-color: var(--warn-border);
+      color: var(--warn-border);
+    }
+
+    .btn-bookmark.is-active {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .q-status.sel { color: var(--primary); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+
+    /* Drawer & Modal Backdrop */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .drawer-backdrop {
+      justify-content: flex-end;
+      padding: 0;
+    }
+
+    .map-drawer {
+      width: min(380px, 92vw);
+      height: 100%;
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -6px 0 24px rgba(15, 23, 42, 0.25);
+    }
+
+    .drawer-head,
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-head h2,
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .map-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .filter-pill.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .map-grid-wrap {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+      gap: 8px;
+    }
+
+    .map-tile {
+      position: relative;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-tile:hover { border-color: var(--primary); }
+    .map-tile.is-selected { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .map-tile.is-correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .map-tile.is-wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+
+    .map-tile-star {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      font-size: 0.72rem;
+      color: var(--warn-border);
+      line-height: 1;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+      border: 1px solid var(--border);
+    }
+
+    .legend-dot.sel { background: var(--primary-soft); border-color: var(--primary); }
+    .legend-dot.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .legend-dot.err { background: var(--err-bg); border-color: var(--err-border); }
+
+    .modal-card {
+      width: min(460px, 100%);
+      max-height: 90vh;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .num-input {
+      width: 120px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.92rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .history-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .history-stat-box {
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .history-stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .history-stat-lbl {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.86rem;
+    }
+
+    .history-item-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-item-score {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: right;
+      white-space: nowrap;
+    }
+
     @media (max-width: 640px) {
       .container { padding: 14px 12px 48px; }
       .topbar-inner { padding: 8px 12px 6px; }
-      .topbar-row { gap: 8px; }
+      .topbar-row { gap: 6px; }
       .quiz-title {
-        font-size: 0.94rem;
+        font-size: 0.92rem;
         flex: 1 1 0;
         min-width: 0;
         white-space: nowrap;
@@ -571,13 +1157,14 @@
       .btn-menu-toggle {
         display: inline-flex;
         flex: 0 0 auto;
-        padding: 5px 10px;
-        font-size: 0.84rem;
+        padding: 5px 9px;
+        font-size: 0.82rem;
       }
       .topbar-actions {
         display: none;
         flex-basis: 100%;
         padding-top: 8px;
+        margin-top: 4px;
         border-top: 1px solid var(--border);
         gap: 6px;
       }
@@ -586,34 +1173,53 @@
       }
       .topbar-actions .btn {
         padding: 6px 10px;
-        font-size: 0.84rem;
+        font-size: 0.82rem;
       }
-      .stats-row {
+      .toolbar-row {
         margin-top: 6px;
         gap: 6px;
-        font-size: 0.78rem;
       }
-      .stat-pill { padding: 2px 8px; }
+      .mode-tabs { width: 100%; }
+      .mode-tab { flex: 1 1 0; text-align: center; padding: 5px 6px; font-size: 0.8rem; }
+      .stats-row {
+        margin-top: 6px;
+        gap: 5px;
+        font-size: 0.76rem;
+      }
+      .stat-pill { padding: 2px 7px; }
       .progress-track { margin-top: 6px; height: 3px; }
       .q-card { padding: 14px; }
       .opt-btn { padding: 10px 12px; }
+      .dropzone.is-compact { flex-direction: column; align-items: stretch; text-align: center; }
     }
   </style>
 </head>
 <body>
   <input id="file-input" class="sr-only" type="file" accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf">
 
-  <section id="import-view" class="container">
-    <div class="import-wrap">
-      <h1>Trắc nghiệm từ file Word (.docx) &amp; PDF</h1>
-      <p>Chọn hoặc kéo-thả file <strong>.docx</strong> hoặc <strong>.pdf</strong> có đáp án đúng <strong>in đậm</strong>, đánh dấu <strong>X</strong> hoặc <strong>*</strong> (hỗ trợ cả hình ảnh) để tạo bài quiz chấm ngay trên từng câu.</p>
-      <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx hoặc pdf">
+  <section id="library-view" class="container">
+    <div class="lib-header">
+      <div class="lib-brand">
+        <h1>Docx Quiz</h1>
+        <p>Ôn thi &amp; thi thử từ file Word (<strong>.docx</strong>) và <strong>.pdf</strong> — lưu hoàn toàn trên máy bạn</p>
+      </div>
+      <label id="btn-import-top" for="file-input" class="btn btn-primary" role="button" tabindex="0">+ Nhập đề mới</label>
+    </div>
+
+    <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx hoặc pdf">
+      <div class="dropzone-text">
         <div class="dropzone-title">Kéo thả file .docx hoặc .pdf vào đây</div>
-        <div class="dropzone-sub">hoặc bấm nút bên dưới để chọn file từ máy</div>
-        <span class="btn btn-primary">Chọn file .docx / .pdf</span>
-      </label>
-      <div id="import-status" class="banner banner-info hidden" role="status" aria-live="polite"></div>
-      <div id="import-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
+        <div class="dropzone-sub">Hỗ trợ đáp án in đậm, dấu X, dấu *, hình ảnh &amp; tự ẩn hướng dẫn giải</div>
+      </div>
+      <span class="btn btn-primary">Chọn file .docx / .pdf</span>
+    </label>
+
+    <div id="import-status" class="banner banner-info hidden" role="status" aria-live="polite"></div>
+    <div id="import-error" class="banner banner-error hidden" role="alert" aria-live="polite"></div>
+
+    <div id="deck-section" class="hidden">
+      <div id="deck-section-title" class="deck-section-title">Thư viện đề đã lưu</div>
+      <div id="deck-list" class="deck-list"></div>
     </div>
   </section>
 
@@ -621,21 +1227,46 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-row">
-          <h1 id="quiz-title" class="quiz-title"></h1>
-          <button id="btn-menu" class="btn btn-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-actions" aria-label="Mở menu tùy chọn">⋯ Tùy chọn</button>
-          <div id="topbar-actions" class="topbar-actions">
-            <button id="btn-next-unanswered" class="btn hidden" type="button">Câu chưa làm</button>
-            <button id="btn-shuffle" class="btn" type="button">Trộn đề</button>
-            <button id="btn-retry-wrong" class="btn btn-warn hidden" type="button"></button>
-            <button id="btn-reset" class="btn" type="button">Làm lại</button>
-            <label id="btn-change-file" for="file-input" class="btn btn-primary" role="button" tabindex="0">Chọn file khác</label>
+          <div class="topbar-left">
+            <button id="btn-back-library" class="btn btn-sm" type="button" title="Quay về thư viện môn học">← Thư viện</button>
+            <h1 id="quiz-title" class="quiz-title"></h1>
+          </div>
+          <div class="topbar-right">
+            <span id="exam-timer" class="exam-timer hidden" aria-live="off"></span>
+            <button id="btn-submit-exam" class="btn btn-sm btn-ok hidden" type="button">Nộp bài</button>
+            <button id="btn-open-map" class="btn btn-sm" type="button" aria-label="Mở bản đồ câu hỏi">⊞ Bản đồ</button>
+            <button id="btn-menu" class="btn btn-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-actions" aria-label="Mở menu tùy chọn">⋯</button>
           </div>
         </div>
+
+        <div class="toolbar-row">
+          <div id="mode-tabs" class="mode-tabs" role="tablist" aria-label="Chế độ ôn tập">
+            <button class="mode-tab is-active" type="button" role="tab" data-mode="practice" aria-selected="true">Luyện tập</button>
+            <button class="mode-tab" type="button" role="tab" data-mode="exam" aria-selected="false">Thi thử</button>
+            <button class="mode-tab" type="button" role="tab" data-mode="study" aria-selected="false">Học nhanh</button>
+          </div>
+          <div class="search-box">
+            <input id="search-input" class="search-input" type="search" placeholder="Tìm câu hỏi, đáp án, số câu..." autocomplete="off" aria-label="Tìm kiếm câu hỏi">
+            <span id="search-count" class="search-count hidden"></span>
+            <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Xóa từ khóa tìm kiếm">×</button>
+          </div>
+        </div>
+
+        <div id="topbar-actions" class="topbar-actions" style="margin-top:8px;">
+          <button id="btn-next-unanswered" class="btn btn-sm hidden" type="button">Câu chưa làm</button>
+          <button id="btn-shuffle" class="btn btn-sm" type="button">Trộn đề</button>
+          <button id="btn-bookmark-filter" class="btn btn-sm btn-warn hidden" type="button"></button>
+          <button id="btn-retry-wrong" class="btn btn-sm btn-warn hidden" type="button"></button>
+          <button id="btn-history" class="btn btn-sm" type="button">Lịch sử</button>
+          <button id="btn-reset" class="btn btn-sm" type="button">Làm lại</button>
+        </div>
+
         <div class="stats-row" aria-live="polite">
           <span id="stat-mode" class="stat-pill mode hidden"></span>
           <span id="stat-progress" class="stat-pill"></span>
           <span id="stat-correct" class="stat-pill ok"></span>
           <span id="stat-wrong" class="stat-pill err"></span>
+          <span id="stat-bookmarks" class="stat-pill mode hidden"></span>
           <span id="stat-score" class="stat-pill score hidden"></span>
         </div>
         <div class="progress-track" aria-hidden="true">
@@ -648,6 +1279,10 @@
 
     <main class="container">
       <div id="quiz-warnings" class="banner banner-warn hidden" role="status"></div>
+      <div id="search-empty" class="empty-state hidden">
+        <p id="search-empty-text" style="margin:0 0 12px;"></p>
+        <button id="btn-search-empty-clear" class="btn" type="button">Xóa bộ lọc tìm kiếm</button>
+      </div>
       <div id="question-list" class="question-list"></div>
       <section id="quiz-summary" class="summary-card hidden" aria-live="polite">
         <h2 id="summary-heading"></h2>
@@ -655,11 +1290,105 @@
         <p id="summary-detail" class="summary-detail"></p>
         <div class="summary-actions">
           <button id="btn-summary-retry-wrong" class="btn btn-warn hidden" type="button"></button>
+          <button id="btn-summary-new-exam" class="btn btn-primary hidden" type="button">Thi đề mới</button>
           <button id="btn-summary-reset" class="btn btn-primary" type="button">Làm lại toàn bộ</button>
+          <button id="btn-summary-history" class="btn" type="button">Xem lịch sử điểm</button>
         </div>
       </section>
     </main>
   </section>
+
+  <!-- Question Map Drawer -->
+  <div id="map-backdrop" class="overlay-backdrop drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <aside class="map-drawer">
+      <div class="drawer-head">
+        <h2 id="map-title">Bản đồ câu hỏi</h2>
+        <button id="btn-close-map" class="btn btn-sm" type="button" aria-label="Đóng bản đồ">× Đóng</button>
+      </div>
+      <div id="map-filters" class="map-filters">
+        <button class="filter-pill is-active" type="button" data-filter="all">Tất cả</button>
+        <button class="filter-pill" type="button" data-filter="unanswered">Chưa làm</button>
+        <button class="filter-pill" type="button" data-filter="wrong">Sai</button>
+        <button class="filter-pill" type="button" data-filter="bookmarked">★ Đánh dấu</button>
+      </div>
+      <div class="map-grid-wrap">
+        <div id="map-grid" class="map-grid"></div>
+      </div>
+      <div class="map-legend">
+        <span><i class="legend-dot"></i>Chưa làm</span>
+        <span><i class="legend-dot sel"></i>Đã chọn</span>
+        <span><i class="legend-dot ok"></i>Đúng</span>
+        <span><i class="legend-dot err"></i>Sai</span>
+        <span>★ Đánh dấu</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Exam Setup Modal -->
+  <div id="exam-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="exam-modal-title">Thiết lập Thi thử</h2>
+        <button id="btn-close-exam" class="btn btn-sm" type="button" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="exam-deck-info" style="font-size:0.9rem;color:var(--muted);"></div>
+        <div class="form-group">
+          <label class="form-label" for="exam-count-input">Số câu thi ngẫu nhiên</label>
+          <div id="exam-count-presets" class="preset-row">
+            <button class="preset-btn" type="button" data-count="20">20 câu</button>
+            <button class="preset-btn" type="button" data-count="40">40 câu</button>
+            <button class="preset-btn is-active" type="button" data-count="50">50 câu</button>
+            <button class="preset-btn" type="button" data-count="60">60 câu</button>
+            <button class="preset-btn" type="button" data-count="0">Tất cả</button>
+          </div>
+          <input id="exam-count-input" class="num-input" type="number" min="1" value="50">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="exam-time-input">Thời gian làm bài (phút · 0 = không giới hạn)</label>
+          <div id="exam-time-presets" class="preset-row">
+            <button class="preset-btn" type="button" data-min="15">15 phút</button>
+            <button class="preset-btn" type="button" data-min="30">30 phút</button>
+            <button class="preset-btn is-active" type="button" data-min="45">45 phút</button>
+            <button class="preset-btn" type="button" data-min="60">60 phút</button>
+            <button class="preset-btn" type="button" data-min="0">Không giới hạn</button>
+          </div>
+          <input id="exam-time-input" class="num-input" type="number" min="0" value="45">
+        </div>
+        <label class="check-row">
+          <input id="exam-shuffle-opts" type="checkbox" checked>
+          <span>Trộn thứ tự đáp án A / B / C / D</span>
+        </label>
+        <label id="exam-bm-only-row" class="check-row hidden">
+          <input id="exam-bm-only" type="checkbox">
+          <span id="exam-bm-only-label">Chỉ thi từ các câu đã đánh dấu ★</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-cancel-exam" class="btn" type="button">Hủy</button>
+        <button id="btn-start-exam" class="btn btn-primary" type="button">Bắt đầu thi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score History Modal -->
+  <div id="history-backdrop" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="history-modal-title">Lịch sử điểm</h2>
+        <button id="btn-close-history" class="btn btn-sm" type="button" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="history-deck-name" style="font-weight:700;"></div>
+        <div id="history-stats" class="history-stats-grid"></div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-clear-history" class="btn btn-danger-ghost hidden" type="button">Xóa lịch sử</button>
+        <button id="btn-ok-history" class="btn btn-primary" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
   <script>
     'use strict';
 
@@ -1970,11 +2699,18 @@
       const allIndices = quizDoc.questions.map((_, i) => i);
       return {
         quiz: quizDoc,
+        mode: 'practice',
         activeIndices: activeIndices ? [...activeIndices] : allIndices,
         optionOrders: null,
         isRetryWrongMode: Boolean(activeIndices),
+        isBookmarkOnlyMode: false,
         shuffled: false,
         answers: new Map(),
+        examSubmitted: false,
+        examDurationSec: 0,
+        examRemainingSec: 0,
+        startedAt: Date.now(),
+        attemptRecorded: false,
       };
     }
 
@@ -1983,9 +2719,15 @@
       state.optionOrders = createShuffledOptionOrders(state.quiz.questions, rng);
       state.shuffled = true;
       state.answers.clear();
+      state.examSubmitted = false;
+      state.startedAt = Date.now();
+      state.attemptRecorded = false;
     }
 
     function selectAnswer(state, questionIdx, optionIdx) {
+      if (state.mode === 'study') {
+        return { changed: false, status: 'study' };
+      }
       const question = state.quiz.questions[questionIdx];
       if (
         !question ||
@@ -1998,6 +2740,13 @@
       if (question.correctIndices.length === 0) {
         return { changed: false, status: 'ungraded' };
       }
+      if (state.mode === 'exam') {
+        if (state.examSubmitted) {
+          return { changed: false, status: 'locked' };
+        }
+        state.answers.set(questionIdx, optionIdx);
+        return { changed: true, status: 'selected' };
+      }
       if (state.answers.has(questionIdx)) {
         return { changed: false, status: 'locked' };
       }
@@ -2008,9 +2757,14 @@
 
     function getWrongQuestionIndices(state) {
       const wrong = [];
+      const includeUnanswered = state.mode === 'exam' && state.examSubmitted;
       for (const qIdx of state.activeIndices) {
-        if (!state.answers.has(qIdx)) continue;
         const q = state.quiz.questions[qIdx];
+        if (!q || q.correctIndices.length === 0) continue;
+        if (!state.answers.has(qIdx)) {
+          if (includeUnanswered) wrong.push(qIdx);
+          continue;
+        }
         if (!q.correctIndices.includes(state.answers.get(qIdx))) {
           wrong.push(qIdx);
         }
@@ -2021,13 +2775,113 @@
     function retryWrongQuestions(state, rng = Math.random) {
       const wrong = getWrongQuestionIndices(state);
       if (wrong.length === 0) return false;
+      state.mode = 'practice';
       state.activeIndices = state.shuffled ? shuffleArray(wrong, rng) : wrong;
       if (state.shuffled) {
         state.optionOrders = createShuffledOptionOrders(state.quiz.questions, rng);
       }
       state.isRetryWrongMode = true;
+      state.isBookmarkOnlyMode = false;
+      state.examSubmitted = false;
+      state.examDurationSec = 0;
+      state.examRemainingSec = 0;
+      state.startedAt = Date.now();
+      state.attemptRecorded = false;
       state.answers.clear();
       return true;
+    }
+
+    function startBookmarkPractice(state, bookmarks) {
+      const qCount = state.quiz.questions.length;
+      const valid = [...new Set((bookmarks || []).filter((i) => Number.isInteger(i) && i >= 0 && i < qCount))].sort(
+        (a, b) => a - b
+      );
+      if (valid.length === 0) return false;
+      state.mode = 'practice';
+      state.activeIndices = valid;
+      state.optionOrders = null;
+      state.isRetryWrongMode = false;
+      state.isBookmarkOnlyMode = true;
+      state.shuffled = false;
+      state.examSubmitted = false;
+      state.examDurationSec = 0;
+      state.examRemainingSec = 0;
+      state.startedAt = Date.now();
+      state.attemptRecorded = false;
+      state.answers.clear();
+      return true;
+    }
+
+    function startExamSession(state, config = {}, rng = Math.random) {
+      const qCount = state.quiz.questions.length;
+      const allGradable = [];
+      for (let i = 0; i < qCount; i++) {
+        if (state.quiz.questions[i].correctIndices.length > 0) allGradable.push(i);
+      }
+      const basePool = allGradable.length > 0 ? allGradable : state.quiz.questions.map((_, i) => i);
+      const bmFilter = Array.isArray(config.bookmarkIndices) && config.bookmarkIndices.length > 0
+        ? new Set(config.bookmarkIndices)
+        : null;
+      const pool = bmFilter ? basePool.filter((i) => bmFilter.has(i)) : basePool;
+      if (pool.length === 0) return false;
+
+      const requested = Number(config.count);
+      const n = Number.isFinite(requested) && requested > 0 ? Math.min(pool.length, Math.floor(requested)) : pool.length;
+      const picked = shuffleArray(pool, rng).slice(0, n);
+      const shuffleOptions = config.shuffleOptions !== false;
+      const durMin = Number(config.durationMin);
+      const durSec = Number.isFinite(durMin) && durMin > 0 ? Math.round(durMin * 60) : 0;
+
+      state.mode = 'exam';
+      state.activeIndices = picked;
+      state.optionOrders = shuffleOptions ? createShuffledOptionOrders(state.quiz.questions, rng) : null;
+      state.shuffled = shuffleOptions;
+      state.isRetryWrongMode = false;
+      state.isBookmarkOnlyMode = Boolean(bmFilter);
+      state.examSubmitted = false;
+      state.examDurationSec = durSec;
+      state.examRemainingSec = durSec;
+      state.startedAt = Date.now();
+      state.attemptRecorded = false;
+      state.answers.clear();
+      return true;
+    }
+
+    function submitExam(state, now = Date.now()) {
+      if (state.mode !== 'exam' || state.examSubmitted) return null;
+      state.examSubmitted = true;
+      const s = getQuizStats(state);
+      const durationSec =
+        state.examDurationSec > 0
+          ? Math.max(0, state.examDurationSec - state.examRemainingSec)
+          : Math.max(0, Math.round((now - (state.startedAt || now)) / 1000));
+      state.attemptRecorded = true;
+      return {
+        mode: 'exam',
+        finishedAt: now,
+        correct: s.correct,
+        wrong: Math.max(0, s.gradable - s.correct),
+        answered: s.answered,
+        total: s.gradable,
+        score10: s.score10,
+        accuracyPct: s.gradable > 0 ? Math.round((s.correct / s.gradable) * 1000) / 10 : 0,
+        durationSec,
+      };
+    }
+
+    function createPracticeAttempt(state, now = Date.now()) {
+      const s = getQuizStats(state);
+      return {
+        mode: 'practice',
+        finishedAt: now,
+        correct: s.correct,
+        wrong: s.wrong,
+        answered: s.answered,
+        total: s.gradable,
+        score10: s.score10,
+        accuracyPct: s.accuracyPct,
+        durationSec: Math.max(0, Math.round((now - (state.startedAt || now)) / 1000)),
+      };
     }
 
     function findNextUnansweredIndex(state, afterPos = -1) {
@@ -2049,18 +2903,29 @@
       let answered = 0;
       let correct = 0;
       let wrong = 0;
+      const hideGrades = state.mode === 'exam' && !state.examSubmitted;
       for (const qIdx of state.activeIndices) {
         const q = state.quiz.questions[qIdx];
         if (q.correctIndices.length > 0) gradable++;
         if (state.answers.has(qIdx)) {
           answered++;
-          if (q.correctIndices.includes(state.answers.get(qIdx))) correct++;
-          else wrong++;
+          if (!hideGrades) {
+            if (q.correctIndices.includes(state.answers.get(qIdx))) correct++;
+            else wrong++;
+          }
+        } else if (state.mode === 'exam' && state.examSubmitted && q.correctIndices.length > 0) {
+          wrong++;
         }
       }
-      const completed = gradable > 0 && answered === gradable;
-      const accuracyPct = answered > 0 ? Math.round((correct / answered) * 1000) / 10 : 0;
-      const score10 = gradable > 0 ? Math.round((correct / gradable) * 1000) / 100 : 0;
+      const completed =
+        state.mode === 'exam'
+          ? Boolean(state.examSubmitted && gradable > 0)
+          : gradable > 0 && answered === gradable;
+      const denomForAcc = state.mode === 'exam' && state.examSubmitted ? gradable : answered;
+      const accuracyPct =
+        !hideGrades && denomForAcc > 0 ? Math.round((correct / denomForAcc) * 1000) / 10 : 0;
+      const score10 =
+        !hideGrades && gradable > 0 ? Math.round((correct / gradable) * 1000) / 100 : 0;
       return {
         total: state.activeIndices.length,
         gradable,
@@ -2074,11 +2939,185 @@
     }
 
     function resetQuiz(state) {
+      state.mode = 'practice';
       state.activeIndices = state.quiz.questions.map((_, i) => i);
       state.optionOrders = null;
       state.isRetryWrongMode = false;
+      state.isBookmarkOnlyMode = false;
       state.shuffled = false;
+      state.examSubmitted = false;
+      state.examDurationSec = 0;
+      state.examRemainingSec = 0;
+      state.startedAt = Date.now();
+      state.attemptRecorded = false;
       state.answers.clear();
+    }
+
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function filterQuestionIndices(quizDoc, indices, query, revealedSet = null) {
+      const normQuery = normalizeSearchText(query);
+      if (!normQuery) return [...indices];
+      const tokens = normQuery.split(' ').filter(Boolean);
+      const out = [];
+      for (const qIdx of indices) {
+        const q = quizDoc.questions[qIdx];
+        if (!q) continue;
+        const parts = [`cau ${q.number} ${q.number}`, q.prompt];
+        for (const o of q.options) {
+          if (o.text) parts.push(o.text);
+        }
+        const canSearchExpl =
+          revealedSet === true || (revealedSet instanceof Set && revealedSet.has(qIdx));
+        if (canSearchExpl && q.explanation) {
+          parts.push(q.explanation);
+        }
+        const hay = normalizeSearchText(parts.join(' '));
+        if (tokens.every((t) => hay.includes(t))) {
+          out.push(qIdx);
+        }
+      }
+      return out;
+    }
+
+    function toggleBookmark(bookmarks, questionIdx) {
+      const set = new Set((bookmarks || []).filter((i) => Number.isInteger(i) && i >= 0));
+      if (set.has(questionIdx)) set.delete(questionIdx);
+      else if (Number.isInteger(questionIdx) && questionIdx >= 0) set.add(questionIdx);
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function getQuestionMapStatus(state, qIdx) {
+      const q = state.quiz.questions[qIdx];
+      if (!q || q.correctIndices.length === 0) return 'ungraded';
+      if (state.mode === 'study') return 'unanswered';
+      if (state.mode === 'exam' && !state.examSubmitted) {
+        return state.answers.has(qIdx) ? 'selected' : 'unanswered';
+      }
+      if (!state.answers.has(qIdx)) {
+        return state.mode === 'exam' && state.examSubmitted ? 'wrong' : 'unanswered';
+      }
+      return q.correctIndices.includes(state.answers.get(qIdx)) ? 'correct' : 'wrong';
+    }
+
+    function formatDuration(seconds) {
+      const s = Math.max(0, Math.floor(Number(seconds) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad = (v) => String(v).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+    }
+
+    function recordAttempt(history, attempt, maxEntries = 30) {
+      const list = Array.isArray(history) ? history : [];
+      return [attempt, ...list].slice(0, maxEntries);
+    }
+
+    function getHistoryStats(history) {
+      const list = Array.isArray(history) ? history : [];
+      if (list.length === 0) {
+        return { count: 0, bestScore10: 0, avgScore10: 0, lastScore10: 0 };
+      }
+      let best = 0;
+      let sum = 0;
+      for (const h of list) {
+        const sc = Number(h.score10) || 0;
+        if (sc > best) best = sc;
+        sum += sc;
+      }
+      return {
+        count: list.length,
+        bestScore10: best,
+        avgScore10: Math.round((sum / list.length) * 100) / 100,
+        lastScore10: Number(list[0].score10) || 0,
+      };
+    }
+
+    function createDeckMeta(id, quizDoc, fileName, now = Date.now()) {
+      const cleanName = String(fileName || '').replace(/\.(docx|pdf)$/i, '').trim();
+      return {
+        id,
+        title: (quizDoc.title || '').trim() || cleanName || 'Bộ đề trắc nghiệm',
+        fileName: fileName || '',
+        questionCount: quizDoc.questions.length,
+        explanationCount: quizDoc.questions.filter(
+          (q) => q.explanation || (Array.isArray(q.explanationImages) && q.explanationImages.length > 0)
+        ).length,
+        imageCount: Object.keys(quizDoc.media || {}).length,
+        bookmarks: [],
+        history: [],
+        session: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
+
+    function serializeSession(state) {
+      if (!state) return null;
+      return {
+        mode: state.mode || 'practice',
+        activeIndices: state.activeIndices,
+        optionOrders: state.optionOrders,
+        isRetryWrongMode: Boolean(state.isRetryWrongMode),
+        isBookmarkOnlyMode: Boolean(state.isBookmarkOnlyMode),
+        shuffled: Boolean(state.shuffled),
+        answers: Array.from(state.answers.entries()),
+        examSubmitted: Boolean(state.examSubmitted),
+        examDurationSec: Number(state.examDurationSec) || 0,
+        examRemainingSec: Number(state.examRemainingSec) || 0,
+        startedAt: Number(state.startedAt) || Date.now(),
+        attemptRecorded: Boolean(state.attemptRecorded),
+      };
+    }
+
+    function restoreSessionToState(quizDoc, session) {
+      if (!session || typeof session !== 'object') return createQuizState(quizDoc);
+      const qCount = quizDoc.questions.length;
+      const activeIndices = Array.isArray(session.activeIndices)
+        ? session.activeIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < qCount)
+        : quizDoc.questions.map((_, i) => i);
+      const state = createQuizState(quizDoc, activeIndices.length > 0 ? activeIndices : null);
+      state.mode = ['practice', 'exam', 'study'].includes(session.mode) ? session.mode : 'practice';
+      state.isRetryWrongMode = Boolean(session.isRetryWrongMode);
+      state.isBookmarkOnlyMode = Boolean(session.isBookmarkOnlyMode);
+      state.shuffled = Boolean(session.shuffled);
+      state.examSubmitted = Boolean(session.examSubmitted);
+      state.examDurationSec = Math.max(0, Number(session.examDurationSec) || 0);
+      state.examRemainingSec = Math.max(0, Number(session.examRemainingSec) || 0);
+      state.startedAt = Number(session.startedAt) || Date.now();
+      state.attemptRecorded = Boolean(session.attemptRecorded);
+      if (Array.isArray(session.optionOrders) && session.optionOrders.length === qCount) {
+        state.optionOrders = session.optionOrders;
+      }
+      if (Array.isArray(session.answers)) {
+        for (const pair of session.answers) {
+          if (!Array.isArray(pair) || pair.length !== 2) continue;
+          const [qIdx, optIdx] = pair;
+          const q = quizDoc.questions[qIdx];
+          if (q && Number.isInteger(optIdx) && optIdx >= 0 && optIdx < q.options.length) {
+            state.answers.set(qIdx, optIdx);
+          }
+        }
+      }
+      return state;
+    }
+
+    function migrateLegacyDataToDeck(legacyData, now = Date.now()) {
+      const restored = deserializeQuizState(legacyData);
+      if (!restored) return null;
+      const id = `deck_${now}_legacy`;
+      const meta = createDeckMeta(id, restored.state.quiz, restored.fallbackTitle, now);
+      meta.session = serializeSession(restored.state);
+      return { meta, data: { id, quiz: restored.state.quiz } };
     }
 
     function getDefaultStorage() {
@@ -2177,10 +3216,17 @@
           reject(new Error('IndexedDB unavailable'));
           return;
         }
-        const req = indexedDB.open('docx_quiz_db', 1);
+        const req = indexedDB.open('docx_quiz_db', 2);
         req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains('state')) {
-            req.result.createObjectStore('state');
+          const db = req.result;
+          if (!db.objectStoreNames.contains('state')) {
+            db.createObjectStore('state');
+          }
+          if (!db.objectStoreNames.contains('deck_meta')) {
+            db.createObjectStore('deck_meta', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('deck_data')) {
+            db.createObjectStore('deck_data', { keyPath: 'id' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -2188,82 +3234,250 @@
       });
     }
 
-    async function persistQuizStateAsync(state, fallbackTitle) {
-      const payload = serializeQuizState(state, fallbackTitle);
+    const _memDeckMeta = new Map();
+    const _memDeckData = new Map();
+
+    async function listDecksAsync() {
+      try {
+        const db = await openQuizDb();
+        const items = await new Promise((resolve, reject) => {
+          const tx = db.transaction('deck_meta', 'readonly');
+          const req = tx.objectStore('deck_meta').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      } catch {
+        return Array.from(_memDeckMeta.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+    }
+
+    async function saveNewDeckAsync(quizDoc, fileName) {
+      const now = Date.now();
+      const id = `deck_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      const meta = createDeckMeta(id, quizDoc, fileName, now);
+      const data = { id, quiz: quizDoc };
       try {
         const db = await openQuizDb();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction('state', 'readwrite');
-          tx.objectStore('state').put(payload, STORAGE_KEY);
+          const tx = db.transaction(['deck_meta', 'deck_data'], 'readwrite');
+          tx.objectStore('deck_meta').put(meta);
+          tx.objectStore('deck_data').put(data);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
         db.close();
-        const ls = getDefaultStorage();
-        if (ls && typeof ls.removeItem === 'function') {
-          try { ls.removeItem(STORAGE_KEY); } catch {}
-        }
-        return;
       } catch {
-        saveQuizState(state, fallbackTitle);
+        _memDeckMeta.set(id, meta);
+        _memDeckData.set(id, data);
+      }
+      return meta;
+    }
+
+    async function loadDeckDataAsync(id) {
+      try {
+        const db = await openQuizDb();
+        const rec = await new Promise((resolve, reject) => {
+          const tx = db.transaction('deck_data', 'readonly');
+          const req = tx.objectStore('deck_data').get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        if (rec && rec.quiz) return rec.quiz;
+      } catch {}
+      const mem = _memDeckData.get(id);
+      return mem ? mem.quiz : null;
+    }
+
+    async function saveDeckMetaAsync(meta) {
+      if (!meta || !meta.id) return;
+      meta.updatedAt = Date.now();
+      try {
+        const db = await openQuizDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('deck_meta', 'readwrite');
+          tx.objectStore('deck_meta').put(meta);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {
+        _memDeckMeta.set(meta.id, meta);
       }
     }
 
-    async function restoreQuizStateAsync() {
+    async function deleteDeckAsync(id) {
+      _memDeckMeta.delete(id);
+      _memDeckData.delete(id);
       try {
         const db = await openQuizDb();
-        const data = await new Promise((resolve, reject) => {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(['deck_meta', 'deck_data'], 'readwrite');
+          tx.objectStore('deck_meta').delete(id);
+          tx.objectStore('deck_data').delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {}
+    }
+
+    async function migrateLegacyIfNeededAsync() {
+      const existing = await listDecksAsync();
+      if (existing.length > 0) return existing;
+
+      let legacyRaw = null;
+      try {
+        const db = await openQuizDb();
+        legacyRaw = await new Promise((resolve, reject) => {
           const tx = db.transaction('state', 'readonly');
           const req = tx.objectStore('state').get(STORAGE_KEY);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
         db.close();
-        const restored = deserializeQuizState(data);
-        if (restored) return restored;
-      } catch {
-        // Fall back to localStorage
+      } catch {}
+
+      if (!legacyRaw) {
+        const ls = getDefaultStorage();
+        if (ls) {
+          try {
+            const raw = ls.getItem(STORAGE_KEY);
+            if (raw) legacyRaw = JSON.parse(raw);
+          } catch {}
+        }
       }
-      return loadSavedQuizState();
+
+      const migrated = migrateLegacyDataToDeck(legacyRaw);
+      if (!migrated) return [];
+
+      try {
+        const db = await openQuizDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(['deck_meta', 'deck_data', 'state'], 'readwrite');
+          tx.objectStore('deck_meta').put(migrated.meta);
+          tx.objectStore('deck_data').put(migrated.data);
+          tx.objectStore('state').delete(STORAGE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {
+        _memDeckMeta.set(migrated.meta.id, migrated.meta);
+        _memDeckData.set(migrated.meta.id, migrated.data);
+      }
+      const ls = getDefaultStorage();
+      if (ls && typeof ls.removeItem === 'function') {
+        try { ls.removeItem(STORAGE_KEY); } catch {}
+      }
+      return [migrated.meta];
     }
 
     function initApp() {
       const fileInput = document.getElementById('file-input');
-      const importView = document.getElementById('import-view');
+      const libraryView = document.getElementById('library-view');
       const quizView = document.getElementById('quiz-view');
       const dropzone = document.getElementById('dropzone');
+      const btnImportTop = document.getElementById('btn-import-top');
+      const deckSection = document.getElementById('deck-section');
+      const deckSectionTitle = document.getElementById('deck-section-title');
+      const deckList = document.getElementById('deck-list');
       const importStatus = document.getElementById('import-status');
       const quizStatus = document.getElementById('quiz-status');
       const importError = document.getElementById('import-error');
       const quizError = document.getElementById('quiz-error');
+
+      const topbar = document.querySelector('.topbar');
+      const btnBackLibrary = document.getElementById('btn-back-library');
       const quizTitle = document.getElementById('quiz-title');
+      const examTimerEl = document.getElementById('exam-timer');
+      const btnOpenMap = document.getElementById('btn-open-map');
+      const btnMenu = document.getElementById('btn-menu');
+      const modeTabs = document.getElementById('mode-tabs');
+      const searchInput = document.getElementById('search-input');
+      const searchCount = document.getElementById('search-count');
+      const btnClearSearch = document.getElementById('btn-clear-search');
+      const topbarActions = document.getElementById('topbar-actions');
+      const btnSubmitExam = document.getElementById('btn-submit-exam');
+      const btnNextUnanswered = document.getElementById('btn-next-unanswered');
+      const btnShuffle = document.getElementById('btn-shuffle');
+      const btnBookmarkFilter = document.getElementById('btn-bookmark-filter');
+      const btnRetryWrong = document.getElementById('btn-retry-wrong');
+      const btnHistory = document.getElementById('btn-history');
+      const btnReset = document.getElementById('btn-reset');
+
       const statMode = document.getElementById('stat-mode');
       const statProgress = document.getElementById('stat-progress');
       const statCorrect = document.getElementById('stat-correct');
       const statWrong = document.getElementById('stat-wrong');
+      const statBookmarks = document.getElementById('stat-bookmarks');
       const statScore = document.getElementById('stat-score');
       const progressFill = document.getElementById('progress-fill');
+
       const quizWarnings = document.getElementById('quiz-warnings');
+      const searchEmpty = document.getElementById('search-empty');
+      const searchEmptyText = document.getElementById('search-empty-text');
+      const btnSearchEmptyClear = document.getElementById('btn-search-empty-clear');
       const questionList = document.getElementById('question-list');
       const quizSummary = document.getElementById('quiz-summary');
       const summaryHeading = document.getElementById('summary-heading');
       const summaryScore = document.getElementById('summary-score');
       const summaryDetail = document.getElementById('summary-detail');
-      const topbar = document.querySelector('.topbar');
-      const btnMenu = document.getElementById('btn-menu');
-      const topbarActions = document.getElementById('topbar-actions');
-      const btnNextUnanswered = document.getElementById('btn-next-unanswered');
-      const btnShuffle = document.getElementById('btn-shuffle');
-      const btnRetryWrong = document.getElementById('btn-retry-wrong');
       const btnSummaryRetryWrong = document.getElementById('btn-summary-retry-wrong');
-      const btnReset = document.getElementById('btn-reset');
+      const btnSummaryNewExam = document.getElementById('btn-summary-new-exam');
       const btnSummaryReset = document.getElementById('btn-summary-reset');
-      const btnChangeFile = document.getElementById('btn-change-file');
+      const btnSummaryHistory = document.getElementById('btn-summary-history');
 
+      const mapBackdrop = document.getElementById('map-backdrop');
+      const btnCloseMap = document.getElementById('btn-close-map');
+      const mapFilters = document.getElementById('map-filters');
+      const mapGrid = document.getElementById('map-grid');
+
+      const examBackdrop = document.getElementById('exam-backdrop');
+      const btnCloseExam = document.getElementById('btn-close-exam');
+      const btnCancelExam = document.getElementById('btn-cancel-exam');
+      const btnStartExam = document.getElementById('btn-start-exam');
+      const examDeckInfo = document.getElementById('exam-deck-info');
+      const examCountPresets = document.getElementById('exam-count-presets');
+      const examCountInput = document.getElementById('exam-count-input');
+      const examTimePresets = document.getElementById('exam-time-presets');
+      const examTimeInput = document.getElementById('exam-time-input');
+      const examShuffleOpts = document.getElementById('exam-shuffle-opts');
+      const examBmOnlyRow = document.getElementById('exam-bm-only-row');
+      const examBmOnly = document.getElementById('exam-bm-only');
+      const examBmOnlyLabel = document.getElementById('exam-bm-only-label');
+
+      const historyBackdrop = document.getElementById('history-backdrop');
+      const btnCloseHistory = document.getElementById('btn-close-history');
+      const btnOkHistory = document.getElementById('btn-ok-history');
+      const btnClearHistory = document.getElementById('btn-clear-history');
+      const historyDeckName = document.getElementById('history-deck-name');
+      const historyStatsEl = document.getElementById('history-stats');
+      const historyListEl = document.getElementById('history-list');
+
+      let decks = [];
+      let currentDeckMeta = null;
       let currentState = null;
-      let currentFallbackTitle = '';
       let cardEls = [];
+      let cardByQIdx = new Map();
       let lastJumpedPos = -1;
+      let activeSearchQuery = '';
+      let activeMapFilter = 'all';
+      let studyBookmarkOnly = false;
+      let examTimerId = null;
+      let examTimerTickCount = 0;
+      let examModalDeckMeta = null;
+      let historyModalDeckMeta = null;
+      let lastExamTimedOut = false;
+
+      function formatDateTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
 
       function showStatus(message) {
         const target = quizView.classList.contains('hidden') ? importStatus : quizStatus;
@@ -2292,67 +3506,213 @@
         quizError.textContent = '';
       }
 
-      function updateStats() {
-        if (!currentState) return;
-        const s = getQuizStats(currentState);
-        const modeTags = [];
-        if (currentState.isRetryWrongMode) modeTags.push(`Ôn câu sai (${s.total} câu)`);
-        if (currentState.shuffled) modeTags.push('Đã trộn');
-        if (modeTags.length > 0) {
-          statMode.textContent = modeTags.join(' · ');
-          statMode.classList.remove('hidden');
-        } else {
-          statMode.classList.add('hidden');
+      function stopExamTimer() {
+        if (examTimerId !== null) {
+          clearInterval(examTimerId);
+          examTimerId = null;
+        }
+      }
+
+      function updateExamTimerUI() {
+        if (
+          !currentState ||
+          currentState.mode !== 'exam' ||
+          currentState.examDurationSec <= 0
+        ) {
+          examTimerEl.classList.add('hidden');
+          examTimerEl.classList.remove('is-urgent');
+          return;
+        }
+        examTimerEl.textContent = `⏱ ${formatDuration(currentState.examRemainingSec)}`;
+        examTimerEl.classList.remove('hidden');
+        examTimerEl.classList.toggle(
+          'is-urgent',
+          !currentState.examSubmitted && currentState.examRemainingSec <= 60
+        );
+      }
+
+      function persistCurrentDeckMeta() {
+        if (!currentDeckMeta || !currentState) return;
+        currentDeckMeta.session = serializeSession(currentState);
+        saveDeckMetaAsync(currentDeckMeta);
+      }
+
+      function startExamTimer() {
+        stopExamTimer();
+        updateExamTimerUI();
+        if (
+          !currentState ||
+          currentState.mode !== 'exam' ||
+          currentState.examSubmitted ||
+          currentState.examDurationSec <= 0
+        ) {
+          return;
+        }
+        examTimerTickCount = 0;
+        examTimerId = setInterval(() => {
+          if (!currentState || currentState.mode !== 'exam' || currentState.examSubmitted) {
+            stopExamTimer();
+            return;
+          }
+          currentState.examRemainingSec = Math.max(0, currentState.examRemainingSec - 1);
+          updateExamTimerUI();
+          examTimerTickCount++;
+          if (currentState.examRemainingSec <= 0) {
+            stopExamTimer();
+            handleSubmitExam(true);
+            return;
+          }
+          if (examTimerTickCount % 5 === 0) {
+            persistCurrentDeckMeta();
+          }
+        }, 1000);
+      }
+
+      function closeMobileMenu() {
+        topbarActions.classList.remove('is-open');
+        btnMenu.setAttribute('aria-expanded', 'false');
+      }
+
+      function renderLibrary() {
+        stopExamTimer();
+        closeMobileMenu();
+        closeMapDrawer();
+        quizView.classList.add('hidden');
+        libraryView.classList.remove('hidden');
+
+        dropzone.classList.toggle('is-compact', decks.length > 0);
+        if (decks.length === 0) {
+          deckSection.classList.add('hidden');
+          deckList.replaceChildren();
+          return;
         }
 
-        btnReset.textContent =
-          currentState.isRetryWrongMode || currentState.shuffled ? 'Làm lại toàn bộ' : 'Làm lại';
+        deckSection.classList.remove('hidden');
+        deckSectionTitle.textContent = `Thư viện đề đã lưu (${decks.length} môn)`;
 
-        statProgress.textContent =
-          s.gradable === s.total
-            ? `Đã làm: ${s.answered} / ${s.total}`
-            : `Đã làm: ${s.answered} / ${s.gradable} (Tổng ${s.total} câu)`;
-        statCorrect.textContent = `Đúng: ${s.correct}`;
-        statWrong.textContent = `Sai: ${s.wrong}`;
+        const frag = document.createDocumentFragment();
+        for (const meta of decks) {
+          const card = document.createElement('article');
+          card.className = 'deck-card';
 
-        if (s.completed) {
-          statScore.textContent = `Điểm: ${s.score10} / 10 (${s.accuracyPct}%)`;
-          statScore.classList.remove('hidden');
-          btnNextUnanswered.classList.add('hidden');
+          const top = document.createElement('div');
+          top.className = 'deck-top';
+          const title = document.createElement('h2');
+          title.className = 'deck-title';
+          title.textContent = meta.title;
+          const badge = document.createElement('span');
+          badge.className = 'deck-file-badge';
+          badge.textContent = /\.pdf$/i.test(meta.fileName || '') ? 'PDF' : 'DOCX';
+          top.append(title, badge);
+          card.appendChild(top);
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'deck-meta';
+          const addChip = (text, cls = '') => {
+            const c = document.createElement('span');
+            c.className = cls ? `deck-chip ${cls}` : 'deck-chip';
+            c.textContent = text;
+            metaRow.appendChild(c);
+          };
+          addChip(`${meta.questionCount} câu`);
+          if (meta.explanationCount > 0) addChip(`${meta.explanationCount} giải thích`);
+          if (meta.imageCount > 0) addChip(`${meta.imageCount} ảnh`);
+          const bmCount = Array.isArray(meta.bookmarks) ? meta.bookmarks.length : 0;
+          if (bmCount > 0) addChip(`★ ${bmCount} câu khó`, 'star');
+
+          const sess = meta.session;
+          if (sess && Array.isArray(sess.answers) && sess.answers.length > 0 && !sess.examSubmitted && sess.mode !== 'study') {
+            const totalActive = Array.isArray(sess.activeIndices) ? sess.activeIndices.length : meta.questionCount;
+            const label = sess.mode === 'exam' ? 'Đang thi' : 'Đang làm';
+            addChip(`${label}: ${sess.answers.length}/${totalActive}`, 'progress');
+          }
+
+          const hs = getHistoryStats(meta.history);
+          if (hs.count > 0) {
+            addChip(`Gần nhất: ${hs.lastScore10}/10 · Cao nhất: ${hs.bestScore10}/10`, 'score');
+          }
+          card.appendChild(metaRow);
+
+          const actions = document.createElement('div');
+          actions.className = 'deck-actions';
+
+          const btnPractice = document.createElement('button');
+          btnPractice.type = 'button';
+          btnPractice.className = 'btn btn-primary';
+          btnPractice.textContent =
+            sess && Array.isArray(sess.answers) && sess.answers.length > 0 && !sess.examSubmitted && sess.mode !== 'study'
+              ? 'Tiếp tục làm'
+              : 'Luyện tập';
+          btnPractice.addEventListener('click', () => openDeck(meta, 'resume'));
+
+          const btnExam = document.createElement('button');
+          btnExam.type = 'button';
+          btnExam.className = 'btn';
+          btnExam.textContent = 'Thi thử';
+          btnExam.addEventListener('click', () => openExamModal(meta));
+
+          const btnStudy = document.createElement('button');
+          btnStudy.type = 'button';
+          btnStudy.className = 'btn';
+          btnStudy.textContent = 'Học nhanh';
+          btnStudy.addEventListener('click', () => openDeck(meta, 'study'));
+
+          const btnHist = document.createElement('button');
+          btnHist.type = 'button';
+          btnHist.className = 'btn';
+          btnHist.textContent = hs.count > 0 ? `Lịch sử (${hs.count})` : 'Lịch sử';
+          btnHist.addEventListener('click', () => openHistoryModal(meta));
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'btn btn-danger-ghost';
+          btnDel.textContent = 'Xóa';
+          btnDel.addEventListener('click', async () => {
+            if (typeof window.confirm === 'function' && !window.confirm(`Xóa bộ đề "${meta.title}" khỏi thư viện?`)) {
+              return;
+            }
+            await deleteDeckAsync(meta.id);
+            decks = decks.filter((d) => d.id !== meta.id);
+            renderLibrary();
+          });
+
+          actions.append(btnPractice, btnExam, btnStudy, btnHist, btnDel);
+          card.appendChild(actions);
+          frag.appendChild(card);
+        }
+        deckList.replaceChildren(frag);
+      }
+
+      async function openDeck(meta, openMode = 'resume', examConfig = null) {
+        clearErrors();
+        showStatus(`Đang mở "${meta.title}"...`);
+        const quizDoc = await loadDeckDataAsync(meta.id);
+        clearStatus();
+        if (!quizDoc) {
+          showError('Không tải được dữ liệu bộ đề này. Bạn hãy thử nạp lại file gốc.');
+          return;
+        }
+        currentDeckMeta = meta;
+        studyBookmarkOnly = false;
+        lastExamTimedOut = false;
+
+        let state;
+        if (openMode === 'exam' && examConfig) {
+          state = createQuizState(quizDoc);
+          startExamSession(state, examConfig);
+        } else if (openMode === 'study') {
+          state = createQuizState(quizDoc);
+          state.mode = 'study';
+        } else if (meta.session && meta.session.mode !== 'study') {
+          state = restoreSessionToState(quizDoc, meta.session);
         } else {
-          statScore.classList.add('hidden');
-          if (s.gradable > 0) btnNextUnanswered.classList.remove('hidden');
-          else btnNextUnanswered.classList.add('hidden');
+          state = createQuizState(quizDoc);
         }
 
-        if (s.wrong > 0) {
-          const label = `Làm lại ${s.wrong} câu sai`;
-          btnRetryWrong.textContent = label;
-          btnRetryWrong.classList.remove('hidden');
-          btnSummaryRetryWrong.textContent = label;
-          btnSummaryRetryWrong.classList.remove('hidden');
-        } else {
-          btnRetryWrong.classList.add('hidden');
-          btnSummaryRetryWrong.classList.add('hidden');
-        }
-
-        const pct = s.gradable > 0 ? Math.round((s.answered / s.gradable) * 100) : 0;
-        progressFill.style.width = `${pct}%`;
-
-        if (s.completed) {
-          summaryHeading.textContent = currentState.isRetryWrongMode
-            ? 'Hoàn thành lượt ôn câu sai!'
-            : 'Hoàn thành bài làm!';
-          summaryScore.textContent = `${s.score10} / 10`;
-          summaryScore.className = s.wrong === 0 ? 'summary-score perfect' : 'summary-score';
-          summaryDetail.textContent =
-            s.wrong === 0
-              ? `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%). Bạn đã trả lời đúng toàn bộ câu hỏi!`
-              : `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%) · Sai ${s.wrong} câu.`;
-          quizSummary.classList.remove('hidden');
-        } else {
-          quizSummary.classList.add('hidden');
-        }
+        currentState = state;
+        persistCurrentDeckMeta();
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
       function revealCardExplanation(card, question) {
@@ -2396,12 +3756,48 @@
         if (box.childNodes.length > 1) card.appendChild(box);
       }
 
+      function applyCardSelected(card, chosenOrigIdx) {
+        const statusEl = card.querySelector('.q-status');
+        statusEl.textContent = 'Đã chọn';
+        statusEl.className = 'q-status sel';
+        card.querySelectorAll('.opt-btn').forEach((btn) => {
+          const origIdx = Number(btn.dataset.origIdx);
+          const tag = btn.querySelector('.opt-tag');
+          const isChosen = origIdx === chosenOrigIdx;
+          btn.classList.toggle('is-selected', isChosen);
+          tag.textContent = isChosen ? '● Đã chọn' : '';
+        });
+      }
+
+      function applyCardStudy(card, question) {
+        const statusEl = card.querySelector('.q-status');
+        statusEl.textContent = question.correctIndices.length > 0 ? 'Đáp án' : 'Chưa có đáp án';
+        statusEl.className = question.correctIndices.length > 0 ? 'q-status ok' : 'q-status warn';
+        card.querySelectorAll('.opt-btn').forEach((btn) => {
+          btn.disabled = true;
+          const origIdx = Number(btn.dataset.origIdx);
+          const tag = btn.querySelector('.opt-tag');
+          if (question.correctIndices.includes(origIdx)) {
+            btn.classList.add('is-correct');
+            tag.textContent = '✓ Đáp án đúng';
+          } else {
+            btn.classList.add('is-dimmed');
+            tag.textContent = '';
+          }
+        });
+        revealCardExplanation(card, question);
+      }
+
       function applyCardResult(card, question, chosenOrigIdx, status) {
         const statusEl = card.querySelector('.q-status');
         const buttons = card.querySelectorAll('.opt-btn');
 
+        if (status === 'selected') {
+          applyCardSelected(card, chosenOrigIdx);
+          return;
+        }
         if (status === 'ungraded') {
-          statusEl.textContent = 'Không có đáp án in đậm';
+          statusEl.textContent = 'Không có đáp án đúng';
           statusEl.className = 'q-status warn';
           revealCardExplanation(card, question);
           return;
@@ -2410,6 +3806,9 @@
         if (status === 'correct') {
           statusEl.textContent = '✓ Chính xác';
           statusEl.className = 'q-status ok';
+        } else if (chosenOrigIdx === null || chosenOrigIdx === undefined) {
+          statusEl.textContent = '✗ Bỏ trống';
+          statusEl.className = 'q-status err';
         } else {
           statusEl.textContent = '✗ Sai';
           statusEl.className = 'q-status err';
@@ -2417,6 +3816,7 @@
 
         buttons.forEach((btn) => {
           btn.disabled = true;
+          btn.classList.remove('is-selected');
           const origIdx = Number(btn.dataset.origIdx);
           const tag = btn.querySelector('.opt-tag');
           const isRightOption = question.correctIndices.includes(origIdx);
@@ -2431,30 +3831,252 @@
             tag.textContent = '✓ Đáp án đúng';
           } else {
             btn.classList.add('is-dimmed');
+            tag.textContent = '';
           }
         });
 
         revealCardExplanation(card, question);
       }
 
-      function renderQuiz(state, fallbackTitle) {
-        currentState = state;
-        currentFallbackTitle = fallbackTitle || '';
+      function updateModeTabsUI() {
+        if (!currentState) return;
+        modeTabs.querySelectorAll('.mode-tab').forEach((tab) => {
+          const active = tab.dataset.mode === currentState.mode;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      function updateStats() {
+        if (!currentState) return;
+        const s = getQuizStats(currentState);
+        const mode = currentState.mode;
+        const isExamRunning = mode === 'exam' && !currentState.examSubmitted;
+        const isStudy = mode === 'study';
+        const bmCount = currentDeckMeta && Array.isArray(currentDeckMeta.bookmarks) ? currentDeckMeta.bookmarks.length : 0;
+
+        updateModeTabsUI();
+        updateExamTimerUI();
+
+        const modeTags = [];
+        if (isStudy) modeTags.push(studyBookmarkOnly ? 'Học câu ★' : 'Chế độ học nhanh');
+        else if (mode === 'exam') modeTags.push(currentState.examSubmitted ? 'Đã nộp bài thi' : `Thi thử (${s.total} câu)`);
+        if (currentState.isRetryWrongMode) modeTags.push(`Ôn câu sai (${s.total} câu)`);
+        if (currentState.isBookmarkOnlyMode) modeTags.push(`Ôn câu ★ (${s.total} câu)`);
+        if (currentState.shuffled && mode === 'practice') modeTags.push('Đã trộn');
+
+        if (modeTags.length > 0) {
+          statMode.textContent = modeTags.join(' · ');
+          statMode.classList.remove('hidden');
+        } else {
+          statMode.classList.add('hidden');
+        }
+
+        if (bmCount > 0) {
+          statBookmarks.textContent = `★ ${bmCount}`;
+          statBookmarks.classList.remove('hidden');
+        } else {
+          statBookmarks.classList.add('hidden');
+        }
+
+        // Context-aware topbar buttons
+        btnSubmitExam.classList.toggle('hidden', !isExamRunning);
+        if (isExamRunning) {
+          btnSubmitExam.textContent = `Nộp bài (${s.answered}/${s.gradable})`;
+        }
+
+        btnShuffle.classList.toggle('hidden', mode !== 'practice');
+        btnReset.classList.toggle('hidden', isStudy);
+        if (mode === 'exam') {
+          btnReset.textContent = 'Thi đề mới';
+        } else {
+          btnReset.textContent =
+            currentState.isRetryWrongMode || currentState.isBookmarkOnlyMode || currentState.shuffled
+              ? 'Làm lại toàn bộ'
+              : 'Làm lại';
+        }
+
+        const showBmBtn = bmCount > 0 && !isExamRunning;
+        btnBookmarkFilter.classList.toggle('hidden', !showBmBtn);
+        if (showBmBtn) {
+          if (isStudy) {
+            btnBookmarkFilter.textContent = studyBookmarkOnly ? 'Xem tất cả câu' : `Chỉ xem ★ (${bmCount})`;
+          } else {
+            btnBookmarkFilter.textContent = currentState.isBookmarkOnlyMode
+              ? 'Làm toàn bộ đề'
+              : `Ôn ★ (${bmCount})`;
+          }
+        }
+
+        if (isStudy) {
+          statProgress.textContent = `Tổng ${s.total} câu`;
+          statCorrect.classList.add('hidden');
+          statWrong.classList.add('hidden');
+          statScore.classList.add('hidden');
+          btnNextUnanswered.classList.add('hidden');
+          btnRetryWrong.classList.add('hidden');
+          progressFill.style.width = '100%';
+          quizSummary.classList.add('hidden');
+          return;
+        }
+
+        statProgress.textContent =
+          s.gradable === s.total
+            ? `Đã làm: ${s.answered} / ${s.total}`
+            : `Đã làm: ${s.answered} / ${s.gradable} (Tổng ${s.total} câu)`;
+
+        if (isExamRunning) {
+          statCorrect.classList.add('hidden');
+          statWrong.classList.add('hidden');
+          statScore.classList.add('hidden');
+          btnRetryWrong.classList.add('hidden');
+          btnNextUnanswered.classList.toggle('hidden', s.answered >= s.gradable);
+          const pct = s.gradable > 0 ? Math.round((s.answered / s.gradable) * 100) : 0;
+          progressFill.style.width = `${pct}%`;
+          quizSummary.classList.add('hidden');
+          return;
+        }
+
+        statCorrect.classList.remove('hidden');
+        statWrong.classList.remove('hidden');
+        statCorrect.textContent = `Đúng: ${s.correct}`;
+        statWrong.textContent = `Sai: ${s.wrong}`;
+
+        if (s.completed) {
+          statScore.textContent = `Điểm: ${s.score10} / 10 (${s.accuracyPct}%)`;
+          statScore.classList.remove('hidden');
+          btnNextUnanswered.classList.add('hidden');
+        } else {
+          statScore.classList.add('hidden');
+          btnNextUnanswered.classList.toggle('hidden', s.gradable === 0);
+        }
+
+        const wrongCount = getWrongQuestionIndices(currentState).length;
+        if (wrongCount > 0) {
+          const label = `Làm lại ${wrongCount} câu sai`;
+          btnRetryWrong.textContent = label;
+          btnRetryWrong.classList.remove('hidden');
+          btnSummaryRetryWrong.textContent = label;
+          btnSummaryRetryWrong.classList.remove('hidden');
+        } else {
+          btnRetryWrong.classList.add('hidden');
+          btnSummaryRetryWrong.classList.add('hidden');
+        }
+
+        const pct = s.gradable > 0 ? Math.round((s.answered / s.gradable) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+
+        if (s.completed) {
+          if (mode === 'practice' && !currentState.attemptRecorded && currentDeckMeta) {
+            const att = createPracticeAttempt(currentState);
+            currentDeckMeta.history = recordAttempt(currentDeckMeta.history, att);
+            currentState.attemptRecorded = true;
+            persistCurrentDeckMeta();
+          }
+
+          if (mode === 'exam') {
+            summaryHeading.textContent = lastExamTimedOut ? 'Hết giờ làm bài!' : 'Hoàn thành bài thi thử!';
+          } else if (currentState.isRetryWrongMode) {
+            summaryHeading.textContent = 'Hoàn thành lượt ôn câu sai!';
+          } else if (currentState.isBookmarkOnlyMode) {
+            summaryHeading.textContent = 'Hoàn thành lượt ôn câu đánh dấu ★!';
+          } else {
+            summaryHeading.textContent = 'Hoàn thành bài làm!';
+          }
+          summaryScore.textContent = `${s.score10} / 10`;
+          summaryScore.className = wrongCount === 0 ? 'summary-score perfect' : 'summary-score';
+          const skippedCount = Math.max(0, s.gradable - s.answered);
+          summaryDetail.textContent =
+            wrongCount === 0
+              ? `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%). Bạn đã trả lời đúng toàn bộ câu hỏi!`
+              : skippedCount > 0
+                ? `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%) · Sai ${s.wrong - skippedCount} · Bỏ trống ${skippedCount}.`
+                : `Đúng ${s.correct} / ${s.gradable} câu (${s.accuracyPct}%) · Sai ${s.wrong} câu.`;
+
+          btnSummaryNewExam.classList.toggle('hidden', mode !== 'exam');
+          btnSummaryReset.classList.toggle('hidden', mode === 'exam');
+          quizSummary.classList.remove('hidden');
+        } else {
+          quizSummary.classList.add('hidden');
+        }
+      }
+
+      function applySearchFilter() {
+        if (!currentState) return;
+        const query = activeSearchQuery;
+        const hasQuery = Boolean(normalizeSearchText(query));
+        btnClearSearch.classList.toggle('hidden', !query);
+
+        const bmSet =
+          currentState.mode === 'study' && studyBookmarkOnly
+            ? new Set((currentDeckMeta && currentDeckMeta.bookmarks) || [])
+            : null;
+        const baseIndices = bmSet
+          ? currentState.activeIndices.filter((idx) => bmSet.has(idx))
+          : currentState.activeIndices;
+
+        let revealed = null;
+        if (currentState.mode === 'study' || (currentState.mode === 'exam' && currentState.examSubmitted)) {
+          revealed = true;
+        } else if (currentState.mode === 'practice') {
+          revealed = new Set(currentState.answers.keys());
+        }
+
+        const matchedSet = new Set(filterQuestionIndices(currentState.quiz, baseIndices, query, revealed));
+        let shown = 0;
+        for (const [qIdx, card] of cardByQIdx) {
+          const visible = matchedSet.has(qIdx);
+          card.classList.toggle('hidden', !visible);
+          if (visible) shown++;
+        }
+
+        if (hasQuery) {
+          searchCount.textContent = `${shown}/${baseIndices.length}`;
+          searchCount.classList.remove('hidden');
+        } else {
+          searchCount.classList.add('hidden');
+        }
+
+        if (shown === 0 && (hasQuery || bmSet)) {
+          searchEmptyText.textContent = hasQuery
+            ? `Không tìm thấy câu hỏi nào khớp với "${query}".`
+            : 'Chưa có câu nào được đánh dấu ★.';
+          searchEmpty.classList.remove('hidden');
+        } else {
+          searchEmpty.classList.add('hidden');
+        }
+      }
+
+      function clearSearch() {
+        activeSearchQuery = '';
+        searchInput.value = '';
+        applySearchFilter();
+      }
+
+      function renderQuiz() {
+        if (!currentState || !currentDeckMeta) return;
         cardEls = [];
+        cardByQIdx = new Map();
         lastJumpedPos = -1;
         clearErrors();
-        importView.classList.add('hidden');
+        libraryView.classList.add('hidden');
         quizView.classList.remove('hidden');
 
-        quizTitle.textContent = state.quiz.title || currentFallbackTitle;
+        quizTitle.textContent = currentDeckMeta.title;
         updateStats();
+        startExamTimer();
 
         quizWarnings.replaceChildren();
-        if (!state.isRetryWrongMode && state.quiz.warnings.length > 0) {
+        if (
+          !currentState.isRetryWrongMode &&
+          !currentState.isBookmarkOnlyMode &&
+          currentState.mode !== 'exam' &&
+          currentState.quiz.warnings.length > 0
+        ) {
           const heading = document.createElement('strong');
           heading.textContent = 'Lưu ý khi đọc file:';
           const ul = document.createElement('ul');
-          for (const w of state.quiz.warnings) {
+          for (const w of currentState.quiz.warnings) {
             const li = document.createElement('li');
             li.textContent = w;
             ul.appendChild(li);
@@ -2465,24 +4087,53 @@
           quizWarnings.classList.add('hidden');
         }
 
+        const bmSet = new Set(currentDeckMeta.bookmarks || []);
         const frag = document.createDocumentFragment();
-        state.activeIndices.forEach((qIdx) => {
-          const question = state.quiz.questions[qIdx];
+
+        currentState.activeIndices.forEach((qIdx, pos) => {
+          const question = currentState.quiz.questions[qIdx];
           const card = document.createElement('article');
           card.className = 'q-card';
+          card.dataset.qIdx = String(qIdx);
           cardEls.push(card);
+          cardByQIdx.set(qIdx, card);
 
           const head = document.createElement('div');
           head.className = 'q-head';
 
           const numBadge = document.createElement('span');
           numBadge.className = 'q-num';
-          numBadge.textContent = `Câu ${question.number}`;
+          numBadge.textContent =
+            currentState.mode === 'exam'
+              ? `Câu ${pos + 1} (Đề gốc #${question.number})`
+              : `Câu ${question.number}`;
+
+          const headRight = document.createElement('div');
+          headRight.className = 'q-head-right';
 
           const statusEl = document.createElement('span');
           statusEl.className = 'q-status';
 
-          head.append(numBadge, statusEl);
+          const bmBtn = document.createElement('button');
+          bmBtn.type = 'button';
+          const isBm = bmSet.has(qIdx);
+          bmBtn.className = isBm ? 'btn-bookmark is-active' : 'btn-bookmark';
+          bmBtn.textContent = isBm ? '★' : '☆';
+          bmBtn.setAttribute('aria-pressed', isBm ? 'true' : 'false');
+          bmBtn.setAttribute('title', isBm ? 'Bỏ đánh dấu câu khó' : 'Đánh dấu câu khó');
+          bmBtn.addEventListener('click', () => {
+            currentDeckMeta.bookmarks = toggleBookmark(currentDeckMeta.bookmarks, qIdx);
+            const active = currentDeckMeta.bookmarks.includes(qIdx);
+            bmBtn.classList.toggle('is-active', active);
+            bmBtn.textContent = active ? '★' : '☆';
+            bmBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            bmBtn.setAttribute('title', active ? 'Bỏ đánh dấu câu khó' : 'Đánh dấu câu khó');
+            updateStats();
+            saveDeckMetaAsync(currentDeckMeta);
+          });
+
+          headRight.append(statusEl, bmBtn);
+          head.append(numBadge, headRight);
           card.appendChild(head);
 
           const promptEl = document.createElement('div');
@@ -2490,7 +4141,7 @@
           promptEl.textContent = question.prompt;
           card.appendChild(promptEl);
 
-          const mediaMap = state.quiz.media || {};
+          const mediaMap = currentState.quiz.media || {};
           if (Array.isArray(question.images) && question.images.length > 0) {
             const imgWrap = document.createElement('div');
             imgWrap.className = 'q-images';
@@ -2521,10 +4172,10 @@
           optList.className = 'opt-list';
 
           const order =
-            state.optionOrders &&
-            Array.isArray(state.optionOrders[qIdx]) &&
-            state.optionOrders[qIdx].length === question.options.length
-              ? state.optionOrders[qIdx]
+            currentState.optionOrders &&
+            Array.isArray(currentState.optionOrders[qIdx]) &&
+            currentState.optionOrders[qIdx].length === question.options.length
+              ? currentState.optionOrders[qIdx]
               : question.options.map((_, i) => i);
 
           order.forEach((origOptIdx, displayIdx) => {
@@ -2536,7 +4187,7 @@
 
             const labelEl = document.createElement('span');
             labelEl.className = 'opt-label';
-            labelEl.textContent = `${state.shuffled ? String.fromCharCode(65 + displayIdx) : opt.label}.`;
+            labelEl.textContent = `${currentState.shuffled ? String.fromCharCode(65 + displayIdx) : opt.label}.`;
 
             const contentEl = document.createElement('span');
             contentEl.className = 'opt-content';
@@ -2567,21 +4218,35 @@
             btn.append(labelEl, contentEl, tagEl);
             btn.addEventListener('click', () => {
               const res = selectAnswer(currentState, qIdx, origOptIdx);
-              if (res.status === 'locked') return;
+              if (res.status === 'locked' || res.status === 'study') return;
               applyCardResult(card, question, origOptIdx, res.status);
               updateStats();
-              persistQuizStateAsync(currentState, currentFallbackTitle);
+              persistCurrentDeckMeta();
             });
             optList.appendChild(btn);
           });
 
           card.appendChild(optList);
 
-          if (state.answers.has(qIdx)) {
-            const chosenOrigIdx = state.answers.get(qIdx);
-            const restoredStatus = question.correctIndices.includes(chosenOrigIdx)
-              ? 'correct'
-              : 'wrong';
+          if (currentState.mode === 'study') {
+            applyCardStudy(card, question);
+          } else if (currentState.mode === 'exam' && currentState.examSubmitted) {
+            const chosen = currentState.answers.has(qIdx) ? currentState.answers.get(qIdx) : null;
+            const st =
+              question.correctIndices.length === 0
+                ? 'ungraded'
+                : chosen !== null && question.correctIndices.includes(chosen)
+                  ? 'correct'
+                  : 'wrong';
+            applyCardResult(card, question, chosen, st);
+          } else if (currentState.answers.has(qIdx)) {
+            const chosenOrigIdx = currentState.answers.get(qIdx);
+            const restoredStatus =
+              currentState.mode === 'exam'
+                ? 'selected'
+                : question.correctIndices.includes(chosenOrigIdx)
+                  ? 'correct'
+                  : 'wrong';
             applyCardResult(card, question, chosenOrigIdx, restoredStatus);
           }
 
@@ -2589,11 +4254,273 @@
         });
 
         questionList.replaceChildren(frag);
+        applySearchFilter();
       }
 
-      function closeMobileMenu() {
-        topbarActions.classList.remove('is-open');
-        btnMenu.setAttribute('aria-expanded', 'false');
+      function scrollToCard(card) {
+        if (!card) return;
+        if (card.classList.contains('hidden')) {
+          studyBookmarkOnly = false;
+          clearSearch();
+        }
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('is-highlight');
+        setTimeout(() => card.classList.remove('is-highlight'), 1400);
+      }
+
+      // === Question Map Drawer ===
+      function renderMapDrawer() {
+        if (!currentState || !currentDeckMeta) return;
+        const bmSet = new Set(currentDeckMeta.bookmarks || []);
+        const isExamRunning = currentState.mode === 'exam' && !currentState.examSubmitted;
+
+        let countAll = 0;
+        let countUnanswered = 0;
+        let countWrong = 0;
+        let countBm = 0;
+        const tiles = [];
+
+        currentState.activeIndices.forEach((qIdx, pos) => {
+          const st = getQuestionMapStatus(currentState, qIdx);
+          const isBm = bmSet.has(qIdx);
+          countAll++;
+          if (st === 'unanswered') countUnanswered++;
+          if (st === 'wrong') countWrong++;
+          if (isBm) countBm++;
+          tiles.push({ qIdx, pos, st, isBm });
+        });
+
+        mapFilters.querySelectorAll('.filter-pill').forEach((btn) => {
+          const f = btn.dataset.filter;
+          if (f === 'all') btn.textContent = `Tất cả (${countAll})`;
+          if (f === 'unanswered') btn.textContent = `Chưa làm (${countUnanswered})`;
+          if (f === 'wrong') {
+            btn.textContent = `Sai (${countWrong})`;
+            btn.classList.toggle('hidden', isExamRunning || currentState.mode === 'study');
+          }
+          if (f === 'bookmarked') btn.textContent = `★ Đánh dấu (${countBm})`;
+          btn.classList.toggle('is-active', f === activeMapFilter);
+        });
+
+        const frag = document.createDocumentFragment();
+        for (const t of tiles) {
+          if (activeMapFilter === 'unanswered' && t.st !== 'unanswered') continue;
+          if (activeMapFilter === 'wrong' && t.st !== 'wrong') continue;
+          if (activeMapFilter === 'bookmarked' && !t.isBm) continue;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'map-tile';
+          if (t.st === 'selected') btn.classList.add('is-selected');
+          else if (t.st === 'correct') btn.classList.add('is-correct');
+          else if (t.st === 'wrong') btn.classList.add('is-wrong');
+
+          const qNum = currentState.mode === 'exam' ? String(t.pos + 1) : currentState.quiz.questions[t.qIdx].number;
+          btn.textContent = qNum;
+          if (t.isBm) {
+            const star = document.createElement('span');
+            star.className = 'map-tile-star';
+            star.textContent = '★';
+            btn.appendChild(star);
+          }
+          btn.addEventListener('click', () => {
+            closeMapDrawer();
+            scrollToCard(cardByQIdx.get(t.qIdx));
+          });
+          frag.appendChild(btn);
+        }
+
+        if (frag.childNodes.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'grid-column:1/-1;text-align:center;color:var(--muted);padding:20px 0;font-size:0.9rem;';
+          empty.textContent = 'Không có câu nào trong bộ lọc này.';
+          frag.appendChild(empty);
+        }
+        mapGrid.replaceChildren(frag);
+      }
+
+      function openMapDrawer() {
+        closeMobileMenu();
+        if (!currentState) return;
+        activeMapFilter = 'all';
+        renderMapDrawer();
+        mapBackdrop.classList.remove('hidden');
+      }
+
+      function closeMapDrawer() {
+        mapBackdrop.classList.add('hidden');
+      }
+
+      // === Exam Setup Modal ===
+      function syncExamPresetHighlight() {
+        const curCount = Number(examCountInput.value) || 0;
+        const maxPool = Number(examCountInput.max) || 1;
+        examCountPresets.querySelectorAll('.preset-btn').forEach((btn) => {
+          const v = Number(btn.dataset.count);
+          btn.classList.toggle('is-active', (v === 0 && curCount === maxPool) || (v > 0 && v === curCount));
+        });
+        const curMin = Number(examTimeInput.value);
+        examTimePresets.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', Number(btn.dataset.min) === curMin);
+        });
+      }
+
+      function updateExamPoolBounds() {
+        if (!examModalDeckMeta) return;
+        const bmCount = Array.isArray(examModalDeckMeta.bookmarks) ? examModalDeckMeta.bookmarks.length : 0;
+        const maxPool = examBmOnly.checked && bmCount > 0 ? bmCount : Math.max(1, examModalDeckMeta.questionCount);
+        examCountInput.max = String(maxPool);
+        if (Number(examCountInput.value) > maxPool || Number(examCountInput.value) <= 0) {
+          examCountInput.value = String(Math.min(50, maxPool));
+        }
+        syncExamPresetHighlight();
+      }
+
+      function openExamModal(meta) {
+        closeMobileMenu();
+        examModalDeckMeta = meta;
+        const bmCount = Array.isArray(meta.bookmarks) ? meta.bookmarks.length : 0;
+        examDeckInfo.textContent = `Môn: ${meta.title} (${meta.questionCount} câu)`;
+        examBmOnly.checked = false;
+        examBmOnlyRow.classList.toggle('hidden', bmCount === 0);
+        if (bmCount > 0) {
+          examBmOnlyLabel.textContent = `Chỉ lấy từ ${bmCount} câu đã đánh dấu ★`;
+        }
+        const defaultCount = Math.min(50, Math.max(1, meta.questionCount));
+        examCountInput.max = String(Math.max(1, meta.questionCount));
+        examCountInput.value = String(defaultCount);
+        examTimeInput.value = '45';
+        examShuffleOpts.checked = true;
+        syncExamPresetHighlight();
+        examBackdrop.classList.remove('hidden');
+      }
+
+      function closeExamModal() {
+        examBackdrop.classList.add('hidden');
+        examModalDeckMeta = null;
+      }
+
+      // === Score History Modal ===
+      function renderHistoryModal(meta) {
+        historyDeckName.textContent = meta.title;
+        const hs = getHistoryStats(meta.history);
+        historyStatsEl.replaceChildren();
+        const addBox = (val, lbl) => {
+          const box = document.createElement('div');
+          box.className = 'history-stat-box';
+          const v = document.createElement('div');
+          v.className = 'history-stat-val';
+          v.textContent = val;
+          const l = document.createElement('div');
+          l.className = 'history-stat-lbl';
+          l.textContent = lbl;
+          box.append(v, l);
+          historyStatsEl.appendChild(box);
+        };
+        addBox(String(hs.count), 'Số lượt làm');
+        addBox(hs.count > 0 ? `${hs.bestScore10}/10` : '—', 'Cao nhất');
+        addBox(hs.count > 0 ? `${hs.avgScore10}/10` : '—', 'Trung bình');
+
+        const list = Array.isArray(meta.history) ? meta.history : [];
+        btnClearHistory.classList.toggle('hidden', list.length === 0);
+        historyListEl.replaceChildren();
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'Chưa có lượt hoàn thành nào cho bộ đề này.';
+          historyListEl.appendChild(empty);
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const h of list) {
+          const row = document.createElement('div');
+          row.className = 'history-item';
+
+          const left = document.createElement('div');
+          left.className = 'history-item-meta';
+          const topLine = document.createElement('strong');
+          topLine.textContent = `${h.mode === 'exam' ? 'Thi thử' : 'Luyện tập'} · ${formatDateTime(h.finishedAt)}`;
+          const subLine = document.createElement('span');
+          subLine.style.color = 'var(--muted)';
+          subLine.textContent = `Đúng ${h.correct}/${h.total} (${h.accuracyPct}%) · Thời gian: ${formatDuration(h.durationSec)}`;
+          left.append(topLine, subLine);
+
+          const right = document.createElement('div');
+          right.className = 'history-item-score';
+          right.textContent = `${h.score10} / 10`;
+
+          row.append(left, right);
+          frag.appendChild(row);
+        }
+        historyListEl.appendChild(frag);
+      }
+
+      function openHistoryModal(meta) {
+        closeMobileMenu();
+        historyModalDeckMeta = meta;
+        renderHistoryModal(meta);
+        historyBackdrop.classList.remove('hidden');
+      }
+
+      function closeHistoryModal() {
+        historyBackdrop.classList.add('hidden');
+        historyModalDeckMeta = null;
+      }
+
+      // === Action Handlers ===
+      function handleSubmitExam(isTimeout = false) {
+        closeMobileMenu();
+        if (!currentState || currentState.mode !== 'exam' || currentState.examSubmitted) return;
+        const s = getQuizStats(currentState);
+        const unanswered = Math.max(0, s.gradable - s.answered);
+        if (!isTimeout && unanswered > 0 && typeof window.confirm === 'function') {
+          if (!window.confirm(`Bạn còn ${unanswered} câu chưa chọn đáp án. Vẫn nộp bài ngay?`)) {
+            return;
+          }
+        }
+        stopExamTimer();
+        lastExamTimedOut = Boolean(isTimeout);
+        const attempt = submitExam(currentState);
+        if (attempt && currentDeckMeta) {
+          currentDeckMeta.history = recordAttempt(currentDeckMeta.history, attempt);
+          persistCurrentDeckMeta();
+        }
+        renderQuiz();
+        quizSummary.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function handleSwitchMode(nextMode) {
+        closeMobileMenu();
+        if (!currentState || !currentDeckMeta || nextMode === currentState.mode) return;
+        const hasActiveProgress =
+          currentState.answers.size > 0 &&
+          ((currentState.mode === 'exam' && !currentState.examSubmitted) ||
+            (currentState.mode === 'practice' && !getQuizStats(currentState).completed));
+        if (hasActiveProgress && typeof window.confirm === 'function') {
+          const msg =
+            currentState.mode === 'exam'
+              ? 'Bạn đang trong bài thi thử chưa nộp. Rời chế độ thi?'
+              : 'Chuyển chế độ sẽ xóa tiến độ các câu đang làm dở. Tiếp tục?';
+          if (!window.confirm(msg)) return;
+        }
+        if (nextMode === 'exam') {
+          openExamModal(currentDeckMeta);
+          return;
+        }
+        stopExamTimer();
+        studyBookmarkOnly = false;
+        clearSearch();
+        if (nextMode === 'study') {
+          const nextState = createQuizState(currentState.quiz);
+          nextState.mode = 'study';
+          currentState = nextState;
+        } else {
+          const nextState = createQuizState(currentState.quiz);
+          currentState = nextState;
+        }
+        persistCurrentDeckMeta();
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
       function handleJumpNextUnanswered() {
@@ -2602,11 +4529,8 @@
         const pos = findNextUnansweredIndex(currentState, lastJumpedPos);
         if (pos < 0 || !cardEls[pos]) return;
         lastJumpedPos = pos;
-        const card = cardEls[pos];
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.classList.add('is-highlight');
-        setTimeout(() => card.classList.remove('is-highlight'), 1400);
-        const firstBtn = card.querySelector('.opt-btn:not(:disabled)');
+        scrollToCard(cardEls[pos]);
+        const firstBtn = cardEls[pos].querySelector('.opt-btn:not(:disabled)');
         if (firstBtn) firstBtn.focus({ preventScroll: true });
       }
 
@@ -2617,16 +4541,34 @@
         if (
           s.answered > 0 &&
           !s.completed &&
-          typeof window !== 'undefined' &&
-          typeof window.confirm === 'function'
+          typeof window.confirm === 'function' &&
+          !window.confirm('Trộn lại câu hỏi và đáp án sẽ xóa các câu đang làm. Tiếp tục?')
         ) {
-          if (!window.confirm('Trộn lại câu hỏi và đáp án sẽ xóa các câu đang làm. Tiếp tục?')) {
-            return;
-          }
+          return;
         }
         shuffleQuiz(currentState);
-        persistQuizStateAsync(currentState, currentFallbackTitle);
-        renderQuiz(currentState, currentFallbackTitle);
+        persistCurrentDeckMeta();
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function handleBookmarkFilter() {
+        closeMobileMenu();
+        if (!currentState || !currentDeckMeta) return;
+        if (currentState.mode === 'study') {
+          studyBookmarkOnly = !studyBookmarkOnly;
+          updateStats();
+          applySearchFilter();
+          return;
+        }
+        if (currentState.isBookmarkOnlyMode) {
+          resetQuiz(currentState);
+        } else if (!startBookmarkPractice(currentState, currentDeckMeta.bookmarks)) {
+          return;
+        }
+        clearSearch();
+        persistCurrentDeckMeta();
+        renderQuiz();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -2634,18 +4576,42 @@
         closeMobileMenu();
         if (!currentState) return;
         if (!retryWrongQuestions(currentState)) return;
-        persistQuizStateAsync(currentState, currentFallbackTitle);
-        renderQuiz(currentState, currentFallbackTitle);
+        clearSearch();
+        persistCurrentDeckMeta();
+        renderQuiz();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
       function handleResetAll() {
         closeMobileMenu();
-        if (!currentState) return;
+        if (!currentState || !currentDeckMeta) return;
+        if (currentState.mode === 'exam') {
+          openExamModal(currentDeckMeta);
+          return;
+        }
         resetQuiz(currentState);
-        persistQuizStateAsync(currentState, currentFallbackTitle);
-        renderQuiz(currentState, currentFallbackTitle);
+        clearSearch();
+        persistCurrentDeckMeta();
+        renderQuiz();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      async function goBackToLibrary() {
+        if (
+          currentState &&
+          currentState.mode === 'exam' &&
+          !currentState.examSubmitted &&
+          currentState.answers.size > 0
+        ) {
+          persistCurrentDeckMeta();
+        }
+        stopExamTimer();
+        clearSearch();
+        currentState = null;
+        currentDeckMeta = null;
+        decks = await listDecksAsync();
+        renderLibrary();
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
       async function handleFile(file) {
@@ -2659,11 +4625,16 @@
           const quizDoc = isPdf
             ? await parsePdfBuffer(buffer, showStatus)
             : await parseDocxBuffer(buffer);
-          const fallbackTitle = file.name.replace(/\.(docx|pdf)$/i, '');
-          const nextState = createQuizState(quizDoc);
+          showStatus('Đang lưu vào thư viện trên máy...');
+          const meta = await saveNewDeckAsync(quizDoc, file.name);
+          decks = await listDecksAsync();
           clearStatus();
-          persistQuizStateAsync(nextState, fallbackTitle);
-          renderQuiz(nextState, fallbackTitle);
+          currentDeckMeta = meta;
+          currentState = createQuizState(quizDoc);
+          studyBookmarkOnly = false;
+          clearSearch();
+          persistCurrentDeckMeta();
+          renderQuiz();
           window.scrollTo({ top: 0, behavior: 'auto' });
         } catch (err) {
           showError(err && err.message ? err.message : 'Không đọc được file.');
@@ -2673,19 +4644,17 @@
         }
       }
 
-      dropzone.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          fileInput.click();
-        }
-      });
-
-      btnChangeFile.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          fileInput.click();
-        }
-      });
+      // === Event Bindings ===
+      const bindFileTriggerKey = (el) => {
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+      };
+      bindFileTriggerKey(dropzone);
+      bindFileTriggerKey(btnImportTop);
 
       dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -2706,6 +4675,39 @@
         handleFile(file);
       });
 
+      btnBackLibrary.addEventListener('click', goBackToLibrary);
+      btnOpenMap.addEventListener('click', openMapDrawer);
+      btnCloseMap.addEventListener('click', closeMapDrawer);
+      mapBackdrop.addEventListener('click', (e) => {
+        if (e.target === mapBackdrop) closeMapDrawer();
+      });
+      mapFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-pill');
+        if (!btn) return;
+        activeMapFilter = btn.dataset.filter;
+        renderMapDrawer();
+      });
+
+      modeTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('.mode-tab');
+        if (!tab) return;
+        handleSwitchMode(tab.dataset.mode);
+      });
+
+      searchInput.addEventListener('input', () => {
+        activeSearchQuery = searchInput.value;
+        applySearchFilter();
+      });
+      btnClearSearch.addEventListener('click', () => {
+        clearSearch();
+        searchInput.focus();
+      });
+      btnSearchEmptyClear.addEventListener('click', () => {
+        studyBookmarkOnly = false;
+        clearSearch();
+        updateStats();
+      });
+
       btnMenu.addEventListener('click', () => {
         const opened = topbarActions.classList.toggle('is-open');
         btnMenu.setAttribute('aria-expanded', opened ? 'true' : 'false');
@@ -2716,23 +4718,94 @@
         }
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && topbarActions.classList.contains('is-open')) {
+        if (e.key !== 'Escape') return;
+        if (!mapBackdrop.classList.contains('hidden')) closeMapDrawer();
+        else if (!examBackdrop.classList.contains('hidden')) closeExamModal();
+        else if (!historyBackdrop.classList.contains('hidden')) closeHistoryModal();
+        else if (topbarActions.classList.contains('is-open')) {
           closeMobileMenu();
           btnMenu.focus();
         }
       });
 
+      btnSubmitExam.addEventListener('click', () => handleSubmitExam(false));
       btnNextUnanswered.addEventListener('click', handleJumpNextUnanswered);
       btnShuffle.addEventListener('click', handleShuffle);
+      btnBookmarkFilter.addEventListener('click', handleBookmarkFilter);
       btnRetryWrong.addEventListener('click', handleRetryWrong);
       btnSummaryRetryWrong.addEventListener('click', handleRetryWrong);
+      btnHistory.addEventListener('click', () => currentDeckMeta && openHistoryModal(currentDeckMeta));
+      btnSummaryHistory.addEventListener('click', () => currentDeckMeta && openHistoryModal(currentDeckMeta));
       btnReset.addEventListener('click', handleResetAll);
       btnSummaryReset.addEventListener('click', handleResetAll);
+      btnSummaryNewExam.addEventListener('click', () => currentDeckMeta && openExamModal(currentDeckMeta));
 
-      restoreQuizStateAsync().then((saved) => {
-        if (saved && !currentState) {
-          renderQuiz(saved.state, saved.fallbackTitle);
+      // Exam Modal events
+      btnCloseExam.addEventListener('click', closeExamModal);
+      btnCancelExam.addEventListener('click', closeExamModal);
+      examBackdrop.addEventListener('click', (e) => {
+        if (e.target === examBackdrop) closeExamModal();
+      });
+      examCountPresets.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        const v = Number(btn.dataset.count);
+        const maxPool = Number(examCountInput.max) || 1;
+        examCountInput.value = String(v === 0 ? maxPool : Math.min(v, maxPool));
+        syncExamPresetHighlight();
+      });
+      examTimePresets.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        examTimeInput.value = btn.dataset.min;
+        syncExamPresetHighlight();
+      });
+      examCountInput.addEventListener('input', syncExamPresetHighlight);
+      examTimeInput.addEventListener('input', syncExamPresetHighlight);
+      examBmOnly.addEventListener('change', updateExamPoolBounds);
+      btnStartExam.addEventListener('click', () => {
+        const targetMeta = examModalDeckMeta;
+        if (!targetMeta) return;
+        const maxPool = Number(examCountInput.max) || 1;
+        const count = Math.max(1, Math.min(maxPool, Math.floor(Number(examCountInput.value) || maxPool)));
+        const durationMin = Math.max(0, Number(examTimeInput.value) || 0);
+        const config = {
+          count,
+          durationMin,
+          shuffleOptions: examShuffleOpts.checked,
+          bookmarkIndices: examBmOnly.checked ? targetMeta.bookmarks : null,
+        };
+        closeExamModal();
+        openDeck(targetMeta, 'exam', config);
+      });
+
+      // History Modal events
+      btnCloseHistory.addEventListener('click', closeHistoryModal);
+      btnOkHistory.addEventListener('click', closeHistoryModal);
+      historyBackdrop.addEventListener('click', (e) => {
+        if (e.target === historyBackdrop) closeHistoryModal();
+      });
+      btnClearHistory.addEventListener('click', async () => {
+        if (!historyModalDeckMeta) return;
+        if (typeof window.confirm === 'function' && !window.confirm('Xóa toàn bộ lịch sử điểm của bộ đề này?')) {
+          return;
         }
+        historyModalDeckMeta.history = [];
+        await saveDeckMetaAsync(historyModalDeckMeta);
+        renderHistoryModal(historyModalDeckMeta);
+        if (!libraryView.classList.contains('hidden')) renderLibrary();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && currentState && currentState.mode === 'exam' && !currentState.examSubmitted) {
+          persistCurrentDeckMeta();
+        }
+      });
+
+      // Startup: migrate v1 data if any, then show Library (or empty import screen)
+      migrateLegacyIfNeededAsync().then((loaded) => {
+        decks = loaded;
+        renderLibrary();
       });
     }
 
