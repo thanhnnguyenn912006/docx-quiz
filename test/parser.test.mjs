@@ -1466,3 +1466,15 @@ test('every document.getElementById reference in index.html matches a real HTML 
   assert.deepEqual(missing, []);
   assert.equal(/\.innerHTML\s*=/.test(script), false, 'script must never assign innerHTML');
 });
+
+test('index.html defines dedicated mobile bottom navigation, bottom sheets, and iOS Safari safe-area/anti-zoom rules', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /safe-area-inset-bottom/);
+  assert.match(html, /-webkit-backdrop-filter/);
+  assert.match(html, /font-size:\s*16px/);
+  assert.match(html, /id="mobile-bottom-nav"/);
+  assert.match(html, /id="mobile-exam-bar"/);
+  assert.match(html, /id="mobile-lib-bar"/);
+  assert.match(html, /id="btn-toggle-search"/);
+});

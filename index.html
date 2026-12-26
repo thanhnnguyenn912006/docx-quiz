@@ -2,8 +2,13 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trắc nghiệm từ file Word (.docx) & PDF</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Docx Quiz">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <title>Docx Quiz — Ôn thi từ file Word (.docx) & PDF</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -195,7 +200,8 @@
       top: 0;
       z-index: 20;
       background: var(--topbar-bg);
-      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
     }
@@ -1142,29 +1148,126 @@
       white-space: nowrap;
     }
 
+    button,
+    .btn,
+    label.btn,
+    .mode-tab,
+    .mobile-tab {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .mobile-only {
+      display: none;
+    }
+
+    .btn-search-toggle.is-active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .mobile-bottom-bar {
+      display: none;
+    }
+
+    @media (min-width: 780px) {
+      #library-view.container {
+        max-width: 1020px;
+      }
+      .deck-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+    }
+
     @media (max-width: 640px) {
       .container { padding: 14px 12px 48px; }
-      .topbar-inner { padding: 8px 12px 6px; }
-      .topbar-row { gap: 6px; }
+      #library-view.container {
+        padding-top: calc(14px + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      }
+      #quiz-view .container {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .desktop-only,
+      .label-desktop {
+        display: none !important;
+      }
+      .mobile-only {
+        display: inline-flex;
+      }
+
+      /* Mobile Library Layout */
+      .lib-header { margin-bottom: 12px; }
+      .lib-brand h1 { font-size: 1.3rem; }
+      .lib-brand p { font-size: 0.84rem; }
+      .dropzone.is-compact { display: none; }
+      .deck-card { padding: 14px; gap: 8px; }
+      .deck-actions .btn { min-height: 38px; flex: 1 1 auto; }
+      .deck-actions .btn-danger-ghost { flex: 0 0 auto; margin-left: 0; }
+
+      /* Mobile Ultra-Compact Topbar */
+      .topbar {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+      .topbar-inner { padding: 7px 10px 6px; }
+      .topbar-row { gap: 6px; flex-wrap: nowrap; }
+      .topbar-left { flex: 1 1 0; min-width: 0; gap: 6px; }
+      .topbar-right { gap: 5px; }
+      #btn-back-library {
+        padding: 5px 10px;
+        font-size: 1rem;
+        line-height: 1.2;
+      }
       .quiz-title {
-        font-size: 0.92rem;
+        font-size: 0.94rem;
         flex: 1 1 0;
         min-width: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .exam-timer {
+        font-size: 0.82rem;
+        padding: 3px 8px;
+      }
       .btn-menu-toggle {
         display: inline-flex;
         flex: 0 0 auto;
         padding: 5px 9px;
-        font-size: 0.82rem;
+        font-size: 0.9rem;
       }
+      .btn-search-toggle {
+        padding: 5px 9px;
+        font-size: 0.86rem;
+      }
+
+      /* Hide desktop mode tabs & collapse search until 🔍 tapped */
+      .toolbar-row {
+        display: none;
+        margin-top: 6px;
+      }
+      .toolbar-row.is-search-open {
+        display: flex;
+      }
+      #mode-tabs {
+        display: none;
+      }
+      .search-input,
+      .num-input {
+        font-size: 16px;
+      }
+      .search-input {
+        padding: 8px 78px 8px 12px;
+      }
+
       .topbar-actions {
         display: none;
         flex-basis: 100%;
         padding-top: 8px;
-        margin-top: 4px;
+        margin-top: 6px;
         border-top: 1px solid var(--border);
         gap: 6px;
       }
@@ -1172,25 +1275,136 @@
         display: flex;
       }
       .topbar-actions .btn {
-        padding: 6px 10px;
-        font-size: 0.82rem;
+        padding: 7px 11px;
+        font-size: 0.84rem;
       }
-      .toolbar-row {
-        margin-top: 6px;
-        gap: 6px;
-      }
-      .mode-tabs { width: 100%; }
-      .mode-tab { flex: 1 1 0; text-align: center; padding: 5px 6px; font-size: 0.8rem; }
+
       .stats-row {
-        margin-top: 6px;
+        margin-top: 5px;
         gap: 5px;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
       }
-      .stat-pill { padding: 2px 7px; }
-      .progress-track { margin-top: 6px; height: 3px; }
+      .stats-row::-webkit-scrollbar { display: none; }
+      .stat-pill { padding: 2px 7px; white-space: nowrap; flex: 0 0 auto; }
+      .progress-track { margin-top: 5px; height: 3px; }
+
       .q-card { padding: 14px; }
-      .opt-btn { padding: 10px 12px; }
-      .dropzone.is-compact { flex-direction: column; align-items: stretch; text-align: center; }
+      .opt-btn { padding: 11px 12px; min-height: 46px; }
+
+      /* Fixed Bottom Bars (iOS Safari Safe-Area Aware) */
+      .mobile-bottom-bar {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 25;
+        background: var(--topbar-bg);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+        padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+        align-items: center;
+      }
+
+      .mobile-tab {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 5px 4px;
+        border-radius: 10px;
+        cursor: pointer;
+        min-height: 46px;
+      }
+
+      .mobile-tab-ico {
+        font-size: 1.08rem;
+        line-height: 1.1;
+      }
+
+      .mobile-tab.is-active {
+        color: var(--primary);
+        background: var(--primary-soft);
+      }
+
+      .mobile-exam-bar .btn {
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.86rem;
+        flex: 1 1 0;
+      }
+      .mobile-exam-bar .btn-ok {
+        flex: 1.4 1 0;
+      }
+
+      .mobile-lib-bar .btn {
+        width: 100%;
+        min-height: 46px;
+        font-size: 0.95rem;
+      }
+
+      /* Bottom Sheets for Drawer & Modals */
+      .overlay-backdrop,
+      .drawer-backdrop {
+        align-items: flex-end;
+        justify-content: stretch;
+        padding: 0;
+      }
+
+      .map-drawer,
+      .modal-card {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        max-height: 85vh;
+        max-height: 85dvh;
+        border-radius: 18px 18px 0 0;
+        border-bottom: 0;
+        box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.28);
+      }
+
+      .map-drawer::before,
+      .modal-card::before {
+        content: '';
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--drop-border);
+        opacity: 0.55;
+        margin: 8px auto 0;
+        flex: 0 0 auto;
+      }
+
+      .map-grid-wrap,
+      .modal-body {
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .map-tile {
+        height: 44px;
+      }
+
+      .map-legend,
+      .modal-foot {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      }
     }
   </style>
 </head>
@@ -1203,7 +1417,7 @@
         <h1>Docx Quiz</h1>
         <p>Ôn thi &amp; thi thử từ file Word (<strong>.docx</strong>) và <strong>.pdf</strong> — lưu hoàn toàn trên máy bạn</p>
       </div>
-      <label id="btn-import-top" for="file-input" class="btn btn-primary" role="button" tabindex="0">+ Nhập đề mới</label>
+      <label id="btn-import-top" for="file-input" class="btn btn-primary desktop-only" role="button" tabindex="0">+ Nhập đề mới</label>
     </div>
 
     <label id="dropzone" for="file-input" class="dropzone" tabindex="0" aria-label="Chọn hoặc kéo thả file docx hoặc pdf">
@@ -1221,6 +1435,10 @@
       <div id="deck-section-title" class="deck-section-title">Thư viện đề đã lưu</div>
       <div id="deck-list" class="deck-list"></div>
     </div>
+
+    <div id="mobile-lib-bar" class="mobile-bottom-bar mobile-lib-bar">
+      <label id="btn-mobile-import" for="file-input" class="btn btn-primary" role="button" tabindex="0">+ Nhập đề mới (.docx / .pdf)</label>
+    </div>
   </section>
 
   <section id="quiz-view" class="hidden">
@@ -1228,18 +1446,19 @@
       <div class="topbar-inner">
         <div class="topbar-row">
           <div class="topbar-left">
-            <button id="btn-back-library" class="btn btn-sm" type="button" title="Quay về thư viện môn học">← Thư viện</button>
+            <button id="btn-back-library" class="btn btn-sm" type="button" title="Quay về thư viện môn học" aria-label="Quay về thư viện">←<span class="label-desktop"> Thư viện</span></button>
             <h1 id="quiz-title" class="quiz-title"></h1>
           </div>
           <div class="topbar-right">
             <span id="exam-timer" class="exam-timer hidden" aria-live="off"></span>
-            <button id="btn-submit-exam" class="btn btn-sm btn-ok hidden" type="button">Nộp bài</button>
-            <button id="btn-open-map" class="btn btn-sm" type="button" aria-label="Mở bản đồ câu hỏi">⊞ Bản đồ</button>
+            <button id="btn-submit-exam" class="btn btn-sm btn-ok desktop-only hidden" type="button">Nộp bài</button>
+            <button id="btn-open-map" class="btn btn-sm desktop-only" type="button" aria-label="Mở bản đồ câu hỏi">⊞ Bản đồ</button>
+            <button id="btn-toggle-search" class="btn btn-sm btn-search-toggle mobile-only" type="button" aria-expanded="false" aria-label="Tìm kiếm câu hỏi">🔍</button>
             <button id="btn-menu" class="btn btn-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-actions" aria-label="Mở menu tùy chọn">⋯</button>
           </div>
         </div>
 
-        <div class="toolbar-row">
+        <div id="toolbar-row" class="toolbar-row">
           <div id="mode-tabs" class="mode-tabs" role="tablist" aria-label="Chế độ ôn tập">
             <button class="mode-tab is-active" type="button" role="tab" data-mode="practice" aria-selected="true">Luyện tập</button>
             <button class="mode-tab" type="button" role="tab" data-mode="exam" aria-selected="false">Thi thử</button>
@@ -1296,6 +1515,31 @@
         </div>
       </section>
     </main>
+
+    <nav id="mobile-bottom-nav" class="mobile-bottom-bar" aria-label="Điều hướng chế độ">
+      <button class="mobile-tab is-active" type="button" data-mode="practice">
+        <span class="mobile-tab-ico" aria-hidden="true">✎</span>
+        <span>Luyện tập</span>
+      </button>
+      <button class="mobile-tab" type="button" data-mode="exam">
+        <span class="mobile-tab-ico" aria-hidden="true">⏱</span>
+        <span>Thi thử</span>
+      </button>
+      <button class="mobile-tab" type="button" data-mode="study">
+        <span class="mobile-tab-ico" aria-hidden="true">▤</span>
+        <span>Học nhanh</span>
+      </button>
+      <button id="btn-mobile-map" class="mobile-tab" type="button">
+        <span class="mobile-tab-ico" aria-hidden="true">⊞</span>
+        <span>Bản đồ</span>
+      </button>
+    </nav>
+
+    <div id="mobile-exam-bar" class="mobile-bottom-bar mobile-exam-bar hidden">
+      <button id="btn-mobile-exam-map" class="btn" type="button">⊞ Bản đồ</button>
+      <button id="btn-mobile-exam-next" class="btn" type="button">Chưa làm</button>
+      <button id="btn-mobile-submit-exam" class="btn btn-ok" type="button">Nộp bài</button>
+    </div>
   </section>
 
   <!-- Question Map Drawer -->
@@ -3394,8 +3638,18 @@
       const quizTitle = document.getElementById('quiz-title');
       const examTimerEl = document.getElementById('exam-timer');
       const btnOpenMap = document.getElementById('btn-open-map');
+      const btnToggleSearch = document.getElementById('btn-toggle-search');
       const btnMenu = document.getElementById('btn-menu');
+      const toolbarRow = document.getElementById('toolbar-row');
       const modeTabs = document.getElementById('mode-tabs');
+      const mobileBottomNav = document.getElementById('mobile-bottom-nav');
+      const btnMobileMap = document.getElementById('btn-mobile-map');
+      const mobileExamBar = document.getElementById('mobile-exam-bar');
+      const btnMobileExamMap = document.getElementById('btn-mobile-exam-map');
+      const btnMobileExamNext = document.getElementById('btn-mobile-exam-next');
+      const btnMobileSubmitExam = document.getElementById('btn-mobile-submit-exam');
+      const mobileLibBar = document.getElementById('mobile-lib-bar');
+      const btnMobileImport = document.getElementById('btn-mobile-import');
       const searchInput = document.getElementById('search-input');
       const searchCount = document.getElementById('search-count');
       const btnClearSearch = document.getElementById('btn-clear-search');
@@ -3577,10 +3831,14 @@
         stopExamTimer();
         closeMobileMenu();
         closeMapDrawer();
+        toolbarRow.classList.remove('is-search-open');
+        btnToggleSearch.classList.remove('is-active');
+        btnToggleSearch.setAttribute('aria-expanded', 'false');
         quizView.classList.add('hidden');
         libraryView.classList.remove('hidden');
 
         dropzone.classList.toggle('is-compact', decks.length > 0);
+        mobileLibBar.classList.toggle('hidden', decks.length === 0);
         if (decks.length === 0) {
           deckSection.classList.add('hidden');
           deckList.replaceChildren();
@@ -3845,6 +4103,10 @@
           tab.classList.toggle('is-active', active);
           tab.setAttribute('aria-selected', active ? 'true' : 'false');
         });
+        mobileBottomNav.querySelectorAll('.mobile-tab[data-mode]').forEach((tab) => {
+          const active = tab.dataset.mode === currentState.mode;
+          tab.classList.toggle('is-active', active);
+        });
       }
 
       function updateStats() {
@@ -3879,10 +4141,15 @@
           statBookmarks.classList.add('hidden');
         }
 
-        // Context-aware topbar buttons
+        // Context-aware topbar & mobile bottom bars
         btnSubmitExam.classList.toggle('hidden', !isExamRunning);
+        mobileBottomNav.classList.toggle('hidden', isExamRunning);
+        mobileExamBar.classList.toggle('hidden', !isExamRunning);
         if (isExamRunning) {
-          btnSubmitExam.textContent = `Nộp bài (${s.answered}/${s.gradable})`;
+          const submitLabel = `Nộp bài (${s.answered}/${s.gradable})`;
+          btnSubmitExam.textContent = submitLabel;
+          btnMobileSubmitExam.textContent = submitLabel;
+          btnMobileExamNext.classList.toggle('hidden', s.answered >= s.gradable);
         }
 
         btnShuffle.classList.toggle('hidden', mode !== 'practice');
@@ -4655,6 +4922,13 @@
       };
       bindFileTriggerKey(dropzone);
       bindFileTriggerKey(btnImportTop);
+      bindFileTriggerKey(btnMobileImport);
+
+      function setMobileSearchOpen(open) {
+        toolbarRow.classList.toggle('is-search-open', open);
+        btnToggleSearch.classList.toggle('is-active', open || Boolean(normalizeSearchText(activeSearchQuery)));
+        btnToggleSearch.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
 
       dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -4694,17 +4968,41 @@
         handleSwitchMode(tab.dataset.mode);
       });
 
+      mobileBottomNav.addEventListener('click', (e) => {
+        const tab = e.target.closest('.mobile-tab[data-mode]');
+        if (!tab) return;
+        handleSwitchMode(tab.dataset.mode);
+      });
+
+      btnMobileMap.addEventListener('click', openMapDrawer);
+      btnMobileExamMap.addEventListener('click', openMapDrawer);
+      btnMobileExamNext.addEventListener('click', handleJumpNextUnanswered);
+      btnMobileSubmitExam.addEventListener('click', () => handleSubmitExam(false));
+
+      btnToggleSearch.addEventListener('click', () => {
+        closeMobileMenu();
+        const nextOpen = !toolbarRow.classList.contains('is-search-open');
+        setMobileSearchOpen(nextOpen);
+        if (nextOpen) searchInput.focus();
+      });
+
       searchInput.addEventListener('input', () => {
         activeSearchQuery = searchInput.value;
         applySearchFilter();
+        btnToggleSearch.classList.toggle(
+          'is-active',
+          toolbarRow.classList.contains('is-search-open') || Boolean(normalizeSearchText(activeSearchQuery))
+        );
       });
       btnClearSearch.addEventListener('click', () => {
         clearSearch();
+        btnToggleSearch.classList.toggle('is-active', toolbarRow.classList.contains('is-search-open'));
         searchInput.focus();
       });
       btnSearchEmptyClear.addEventListener('click', () => {
         studyBookmarkOnly = false;
         clearSearch();
+        setMobileSearchOpen(false);
         updateStats();
       });
 
