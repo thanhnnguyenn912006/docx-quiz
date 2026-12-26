@@ -1095,3 +1095,188 @@ test('index.html accepts .pdf on file input and detects %PDF- magic bytes', () =
   assert.equal(app.isPdfBuffer(pdfMagic), true);
   assert.equal(app.isPdfBuffer(zipMagic), false);
 });
+
+test('parsePdfPages separates HƯỚNG DẪN GIẢI CHI TIẾT into explanation, ignores a./b. and Câu N inside box, and routes explanation images separately', () => {
+  const app = loadAppScript();
+  const H = 843;
+  const item = (x, yTop, w, str, fontName = 'f_norm') => ({
+    str,
+    width: w,
+    fontName,
+    transform: [11, 0, 0, 11, x, H - yTop],
+  });
+
+  const pages = [
+    {
+      pageNum: 1,
+      width: 596,
+      height: H,
+      items: [
+        item(42, 46, 300, 'Câu 1: Dịch vụ mạng DNS dùng để:'),
+        item(57, 67, 120, 'A. Cấp địa chỉ'),
+        item(315, 67, 150, '* B. Phân giải tên'),
+        item(57, 88, 120, 'C. Truyền file'),
+        item(315, 88, 120, 'D. Gửi thư'),
+        item(86, 121, 150, 'HƯỚNG DẪN GIẢI CHI TIẾT:'),
+        item(86, 141, 400, 'DNS đóng vai trò như một cuốn danh bạ để dịch tên miền'),
+        item(86, 159, 200, 'sang địa chỉ IP.'),
+        item(86, 180, 350, 'a. Cấp địa chỉ: Đây là chức năng của DHCP.'),
+        item(86, 201, 350, 'c. Truyền file: Đây là chức năng của FTP.'),
+        item(86, 222, 400, 'Câu 31 trước đó cũng dùng nguyên tắc tương tự.'),
+        item(96, 248, 50, 'Cột 1'),
+        item(180, 248, 50, 'Cột 2'),
+      ],
+      imageBoxes: [
+        { x: 87, yTop: 265, w: 300, h: 120, dataUrl: 'data:image/webp;base64,EXPL' },
+      ],
+    },
+    {
+      pageNum: 2,
+      width: 596,
+      height: H,
+      items: [
+        item(86, 46, 250, 'Ghi chú nối tiếp ở trang 2.'),
+        item(42, 84, 250, 'Câu 2: Địa chỉ IPv6 gồm bao nhiêu bit?'),
+        item(57, 105, 60, 'A. 32'),
+        item(315, 105, 70, '* B. 128'),
+      ],
+      imageBoxes: [],
+    },
+  ];
+
+  const quiz = structuredClone(app.parsePdfPages(pages));
+  assert.equal(quiz.questions.length, 2);
+  assert.deepEqual(quiz.warnings, []);
+
+  const q1 = quiz.questions[0];
+  assert.deepEqual(
+    q1.options.map((o) => `${o.label}:${o.text}`),
+    ['A:Cấp địa chỉ', 'B:Phân giải tên', 'C:Truyền file', 'D:Gửi thư']
+  );
+  assert.deepEqual(q1.correctIndices, [1]);
+  assert.deepEqual(q1.images, []);
+  assert.deepEqual(q1.options[3].images, []);
+  assert.deepEqual(q1.explanationImages, ['pdf_p1_i0']);
+  assert.equal(quiz.media['pdf_p1_i0'], 'data:image/webp;base64,EXPL');
+  assert.equal(
+    q1.explanation,
+    [
+      'DNS đóng vai trò như một cuốn danh bạ để dịch tên miền sang địa chỉ IP.',
+      'a. Cấp địa chỉ: Đây là chức năng của DHCP.',
+      'c. Truyền file: Đây là chức năng của FTP.',
+      'Câu 31 trước đó cũng dùng nguyên tắc tương tự.',
+      'Cột 1 | Cột 2',
+      'Ghi chú nối tiếp ở trang 2.',
+    ].join('\n')
+  );
+
+  const q2 = quiz.questions[1];
+  assert.equal(q2.number, '2');
+  assert.equal(q2.options.length, 2);
+  assert.deepEqual(q2.correctIndices, [1]);
+  assert.equal(q2.explanation, '');
+  assert.deepEqual(q2.explanationImages, []);
+});
+
+test('parseDocxBuffer extracts explanation blocks and images without false-positive on option text', async () => {
+  const app = loadAppScript();
+  const parseXml = createTestDomParser();
+  const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/expl.png"/>
+</Relationships>`;
+  const drawing = (rId) =>
+    `<w:r><w:drawing><wp:inline><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="${rId}"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="9"/></w:numPr>';
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    ${p(r('Câu 1. Giao thức nào gửi mail?'))}
+    ${p(r('A. SMTP', '<w:b/>'))}
+    ${p(r('B. DNS'))}
+    ${p(r('Giải thích: SMTP viết tắt của Simple Mail Transfer Protocol.'))}
+    ${p(r('b. DNS dùng để phân giải tên miền.'))}
+    ${p(drawing('rId9'))}
+    ${p(r('Câu 2. Chức năng tầng Presentation?'))}
+    ${p(r('Giải thích dữ liệu cho ứng dụng', '<w:b/>'), numPr)}
+    ${p(r('Định tuyến gói tin'), numPr)}
+    ${p(r('Hướng dẫn giải chi tiết:'))}
+    ${p(r('Tầng 6 chịu trách nhiệm biểu diễn và mã hóa dữ liệu.'))}
+  </w:body>
+</w:document>`;
+
+  const docx = buildZipBuffer([
+    { name: 'word/document.xml', content: documentXml },
+    { name: 'word/_rels/document.xml.rels', content: relsXml },
+    { name: 'word/media/expl.png', content: fakePng, method: 0 },
+  ]);
+
+  const quiz = structuredClone(await app.parseDocxBuffer(docx, parseXml));
+  assert.equal(quiz.questions.length, 2);
+
+  assert.deepEqual(
+    quiz.questions[0].options.map((o) => `${o.label}:${o.text}`),
+    ['A:SMTP', 'B:DNS']
+  );
+  assert.deepEqual(quiz.questions[0].correctIndices, [0]);
+  assert.equal(
+    quiz.questions[0].explanation,
+    'SMTP viết tắt của Simple Mail Transfer Protocol.\nb. DNS dùng để phân giải tên miền.'
+  );
+  assert.deepEqual(quiz.questions[0].explanationImages, ['word/media/expl.png']);
+  assert.equal(
+    quiz.media['word/media/expl.png'],
+    `data:image/png;base64,${fakePng.toString('base64')}`
+  );
+
+  // Q2: option text starting with "Giải thích dữ liệu" (no colon) stays an option
+  assert.deepEqual(
+    quiz.questions[1].options.map((o) => o.text),
+    ['Giải thích dữ liệu cho ứng dụng', 'Định tuyến gói tin']
+  );
+  assert.deepEqual(quiz.questions[1].correctIndices, [0]);
+  assert.equal(
+    quiz.questions[1].explanation,
+    'Tầng 6 chịu trách nhiệm biểu diễn và mã hóa dữ liệu.'
+  );
+});
+
+test('saveQuizState preserves explanation fields and index.html defines .q-explanation UI', () => {
+  const app = loadAppScript();
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const state = app.createQuizState({
+    title: 'Expl persist',
+    questions: [
+      {
+        number: '1',
+        prompt: 'Q1',
+        images: [],
+        options: [
+          { label: 'A', text: 'Right', images: [] },
+          { label: 'B', text: 'Wrong', images: [] },
+        ],
+        correctIndices: [0],
+        warning: null,
+        explanation: 'Vì A đúng.',
+        explanationImages: ['img1'],
+      },
+    ],
+    media: { img1: 'data:image/png;base64,AA==' },
+    warnings: [],
+  });
+  app.saveQuizState(state, 'Expl', mockStorage);
+  const loaded = app.loadSavedQuizState(mockStorage);
+  assert.equal(loaded.state.quiz.questions[0].explanation, 'Vì A đúng.');
+  assert.deepEqual(structuredClone(loaded.state.quiz.questions[0].explanationImages), ['img1']);
+
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.match(html, /\.q-explanation\b/);
+  assert.match(html, /q-explanation-title/);
+});

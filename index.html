@@ -525,6 +525,37 @@
       opacity: 0.72;
     }
 
+    .q-explanation {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      background: var(--surface-subtle);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .q-explanation-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .q-explanation-body {
+      white-space: pre-line;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .q-explanation-images {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     @media (max-width: 640px) {
       .container { padding: 14px 12px 48px; }
       .topbar-inner { padding: 8px 12px 6px; }
@@ -1075,6 +1106,8 @@
 
     const QUESTION_RE = /^Câu\s*(\d+)(?:\s*\([^)]*\)\s*(?=[.:)\-]|$))?\s*(?:[.:)\-]\s*|\s+|$)([\s\S]*)$/i;
     const OPTION_PREFIX_RE = /^(?:(?:([xX])\s+|(\*)\s*))?(?:([A-H])\s*[.):]\s*(.*)|([a-h])\s*[.)]\s+(.*))$/;
+    const EXPLANATION_HEADER_RE =
+      /^(?:hướng\s+dẫn\s+giải(?:\s+chi\s+tiết)?\s*[:.]?|(?:giải\s+thích|lời\s+giải)\s*:)\s*(.*)$/i;
 
     function matchOptionPrefix(line) {
       if (!line.text) return null;
@@ -1189,17 +1222,40 @@
     }
 
     function buildQuestion(number, initialPrompt, initialImages, blockLines) {
+      let questionLines = blockLines;
+      const explanationLines = [];
+      const explanationImages = [];
+      for (let i = 1; i < blockLines.length; i++) {
+        const line = blockLines[i];
+        if (line.isListItem || !line.text || matchOptionPrefix(line)) continue;
+        const em = line.text.match(EXPLANATION_HEADER_RE);
+        if (em) {
+          questionLines = blockLines.slice(0, i);
+          if (em[1] && em[1].trim()) explanationLines.push(em[1].trim());
+          if (line.images && line.images.length > 0) explanationImages.push(...line.images);
+          for (let j = i + 1; j < blockLines.length; j++) {
+            const eline = blockLines[j];
+            if (eline.text) explanationLines.push(eline.text);
+            if (eline.images && eline.images.length > 0) explanationImages.push(...eline.images);
+          }
+          break;
+        }
+      }
+
       const promptLines = initialPrompt ? [initialPrompt] : [];
       const promptImages = [...(initialImages || [])];
-      const explicitMatches = blockLines.map((l) => matchOptionPrefix(l));
+      const explicitMatches = questionLines.map((l) => matchOptionPrefix(l));
       const explicitCount = explicitMatches.filter(Boolean).length;
-      const listCount = blockLines.filter((l) => l.isListItem).length;
-      const explicitOnListCount = blockLines.filter(
+      const listCount = questionLines.filter((l) => l.isListItem).length;
+      const explicitOnListCount = questionLines.filter(
         (l, i) => l.isListItem && Boolean(explicitMatches[i])
       ).length;
       const useListMode =
         (listCount >= 2 && explicitOnListCount < listCount) ||
-        (explicitCount === 0 && listCount >= 1 && blockLines[blockLines.length - 1].isListItem);
+        (explicitCount === 0 &&
+          listCount >= 1 &&
+          questionLines.length > 0 &&
+          questionLines[questionLines.length - 1].isListItem);
       const rawOptions = [];
 
       const pushPromptLine = (line) => {
@@ -1207,36 +1263,36 @@
         if (line.images && line.images.length > 0) promptImages.push(...line.images);
       };
 
-      if (!useListMode && (explicitCount >= 2 || (explicitCount === 1 && blockLines.length === 1))) {
+      if (!useListMode && (explicitCount >= 2 || (explicitCount === 1 && questionLines.length === 1))) {
         const firstAIdx = explicitMatches.findIndex((m) => m && m.label === 'A');
         const startIdx = firstAIdx > 0 ? firstAIdx : 0;
         for (let i = 0; i < startIdx; i++) {
-          pushPromptLine(blockLines[i]);
+          pushPromptLine(questionLines[i]);
         }
-        for (let i = startIdx; i < blockLines.length; i++) {
+        for (let i = startIdx; i < questionLines.length; i++) {
           const m = explicitMatches[i];
           if (m) {
-            if (!m.body && (!blockLines[i].images || blockLines[i].images.length === 0)) {
+            if (!m.body && (!questionLines[i].images || questionLines[i].images.length === 0)) {
               continue;
             }
             rawOptions.push(
-              makeOptionFromLine(blockLines[i], m.label, m.body, m.bodyStart, m.explicitMark)
+              makeOptionFromLine(questionLines[i], m.label, m.body, m.bodyStart, m.explicitMark)
             );
           } else if (rawOptions.length === 0) {
-            pushPromptLine(blockLines[i]);
+            pushPromptLine(questionLines[i]);
           } else {
-            appendContinuationToOption(rawOptions[rawOptions.length - 1], blockLines[i]);
+            appendContinuationToOption(rawOptions[rawOptions.length - 1], questionLines[i]);
           }
         }
       } else if (useListMode) {
-        const listLines = blockLines.filter((l) => l.isListItem);
+        const listLines = questionLines.filter((l) => l.isListItem);
         const distinctKeys = new Set(listLines.map((l) => l.listKey));
         const trailingKey = listLines[listLines.length - 1].listKey;
         const trailingCount = listLines.filter((l) => l.listKey === trailingKey).length;
         // When a question has a bulleted prompt list followed by a separate option list (different numId/ilvl), only the trailing list is options.
         const filterByKey = distinctKeys.size > 1 && trailingCount >= 2 ? trailingKey : null;
 
-        for (const line of blockLines) {
+        for (const line of questionLines) {
           const isOptionLine = filterByKey ? line.listKey === filterByKey : line.isListItem;
           if (isOptionLine) {
             const label = String.fromCharCode(65 + rawOptions.length);
@@ -1249,23 +1305,23 @@
         }
       } else {
         let optionStart = 0;
-        if (blockLines.length > 4) {
-          for (let i = 0; i < blockLines.length - 2; i++) {
-            if (/[:?]$/.test(blockLines[i].text)) {
+        if (questionLines.length > 4) {
+          for (let i = 0; i < questionLines.length - 2; i++) {
+            if (/[:?]$/.test(questionLines[i].text)) {
               optionStart = i + 1;
             }
           }
         }
         for (let i = 0; i < optionStart; i++) {
-          pushPromptLine(blockLines[i]);
+          pushPromptLine(questionLines[i]);
         }
-        for (let i = optionStart; i < blockLines.length; i++) {
-          if (!blockLines[i].text && blockLines[i].images && blockLines[i].images.length > 0 && rawOptions.length === 0) {
-            pushPromptLine(blockLines[i]);
+        for (let i = optionStart; i < questionLines.length; i++) {
+          if (!questionLines[i].text && questionLines[i].images && questionLines[i].images.length > 0 && rawOptions.length === 0) {
+            pushPromptLine(questionLines[i]);
             continue;
           }
           const label = String.fromCharCode(65 + rawOptions.length);
-          rawOptions.push(makeOptionFromLine(blockLines[i], label, blockLines[i].text, 0));
+          rawOptions.push(makeOptionFromLine(questionLines[i], label, questionLines[i].text, 0));
         }
       }
 
@@ -1277,6 +1333,8 @@
         options: rawOptions.map((o) => ({ label: o.label, text: o.text, images: o.images })),
         correctIndices,
         warning,
+        explanation: explanationLines.join('\n').trim(),
+        explanationImages,
       };
     }
 
@@ -1346,6 +1404,7 @@
         const needed = new Set();
         for (const q of questions) {
           for (const k of q.images) needed.add(k);
+          for (const k of q.explanationImages) needed.add(k);
           for (const o of q.options) {
             for (const k of o.images) needed.add(k);
           }
@@ -1569,7 +1628,9 @@
           if (ev.type === 'img') {
             if (!curQ || !ev.img.dataUrl || !ev.img.dataUrl.startsWith('data:image/')) continue;
             media[ev.img.key] = ev.img.dataUrl;
-            if (curQ.options.length === 0) {
+            if (curQ.inExplanation) {
+              curQ.explanationImages.push(ev.img.key);
+            } else if (curQ.options.length === 0) {
               curQ.images.push(ev.img.key);
             } else {
               const targetCol = curRowCols.find(
@@ -1583,21 +1644,41 @@
 
           const r = ev.row;
           const fullLine = r.cols.map((c) => c.text).join(' ');
-          if (PDF_SECTION_RE.test(r.cols[0].text) || PDF_END_RE.test(fullLine)) {
+          const isSection =
+            PDF_SECTION_RE.test(r.cols[0].text) &&
+            (!curQ || !curQ.inExplanation || r.cols[0].x < curQ.explX - 10);
+          if (isSection || PDF_END_RE.test(fullLine)) {
             curQ = null;
             curRowCols = [];
             continue;
           }
 
           const qm = r.cols[0].text.match(QUESTION_RE);
-          if (qm && r.cols[0].x < 100) {
+          const isNewQuestion =
+            qm &&
+            r.cols[0].x < 100 &&
+            (!curQ ||
+              !curQ.inExplanation ||
+              (curQ.explX > curQ.headerX + 10
+                ? r.cols[0].x < curQ.explX - 10
+                : /^Câu\s*\d+(?:\s*\([^)]*\))?\s*[.:)\-]/i.test(r.cols[0].text)));
+          if (isNewQuestion) {
             const restCols = r.cols.slice(1).map((c) => c.text).join(' ');
             const prompt0 = [qm[2].trim(), restCols].filter(Boolean).join(' ');
             curQ = {
               number: qm[1],
+              headerX: r.cols[0].x,
               promptLines: prompt0 ? [prompt0] : [],
               images: [],
               options: [],
+              inExplanation: false,
+              explX: 0,
+              explanationLines: [],
+              explanationImages: [],
+              lastExplPage: 0,
+              lastExplY: 0,
+              lastExplX: 0,
+              lastExplCols: 0,
             };
             rawQuestions.push(curQ);
             curRowCols = [];
@@ -1609,6 +1690,46 @@
               titleCandidates.push(fullLine);
             }
             continue;
+          }
+
+          if (curQ.inExplanation) {
+            const explText = r.cols.map((c) => c.text).join(r.cols.length > 1 ? ' | ' : ' ');
+            const canReflow =
+              curQ.explanationLines.length > 0 &&
+              page.pageNum === curQ.lastExplPage &&
+              r.cols.length === 1 &&
+              curQ.lastExplCols === 1 &&
+              r.yTop - curQ.lastExplY >= 12 &&
+              r.yTop - curQ.lastExplY <= 18.6 &&
+              Math.abs(r.cols[0].x - curQ.lastExplX) <= 4 &&
+              !/^(?:[a-d]\.|[1-9]\.|[-•*→])/.test(explText);
+            if (canReflow) {
+              curQ.explanationLines[curQ.explanationLines.length - 1] += ' ' + explText;
+            } else {
+              curQ.explanationLines.push(explText);
+            }
+            curQ.lastExplPage = page.pageNum;
+            curQ.lastExplY = r.yTop;
+            curQ.lastExplX = r.cols[0].x;
+            curQ.lastExplCols = r.cols.length;
+            continue;
+          }
+
+          if (curQ.options.length > 0) {
+            const explMatch = fullLine.match(EXPLANATION_HEADER_RE);
+            if (explMatch) {
+              curQ.inExplanation = true;
+              curQ.explX = r.cols[0].x;
+              curRowCols = [];
+              if (explMatch[1] && explMatch[1].trim()) {
+                curQ.explanationLines.push(explMatch[1].trim());
+                curQ.lastExplPage = page.pageNum;
+                curQ.lastExplY = r.yTop;
+                curQ.lastExplX = r.cols[0].x;
+                curQ.lastExplCols = r.cols.length;
+              }
+              continue;
+            }
           }
 
           const colMatches = r.cols.map((c) => c.text.match(OPTION_PREFIX_RE));
@@ -1672,6 +1793,8 @@
           options: cleanOpts.map((o) => ({ label: o.label, text: o.text, images: o.images })),
           correctIndices,
           warning,
+          explanation: q.explanationLines.join('\n').trim(),
+          explanationImages: q.explanationImages,
         };
       });
 
@@ -2232,6 +2355,47 @@
         }
       }
 
+      function revealCardExplanation(card, question) {
+        if (card.querySelector('.q-explanation')) return;
+        const explText = typeof question.explanation === 'string' ? question.explanation.trim() : '';
+        const explImages = Array.isArray(question.explanationImages) ? question.explanationImages : [];
+        if (!explText && explImages.length === 0) return;
+
+        const box = document.createElement('div');
+        box.className = 'q-explanation';
+
+        const title = document.createElement('div');
+        title.className = 'q-explanation-title';
+        title.textContent = 'Hướng dẫn giải';
+        box.appendChild(title);
+
+        if (explText) {
+          const body = document.createElement('div');
+          body.className = 'q-explanation-body';
+          body.textContent = explText;
+          box.appendChild(body);
+        }
+
+        if (explImages.length > 0) {
+          const mediaMap = (currentState && currentState.quiz && currentState.quiz.media) || {};
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'q-explanation-images';
+          for (const mediaKey of explImages) {
+            const src = mediaMap[mediaKey];
+            if (!src || !src.startsWith('data:image/')) continue;
+            const img = document.createElement('img');
+            img.className = 'q-img';
+            img.loading = 'lazy';
+            img.alt = `Hình hướng dẫn Câu ${question.number}`;
+            img.src = src;
+            imgWrap.appendChild(img);
+          }
+          if (imgWrap.childNodes.length > 0) box.appendChild(imgWrap);
+        }
+
+        if (box.childNodes.length > 1) card.appendChild(box);
+      }
+
       function applyCardResult(card, question, chosenOrigIdx, status) {
         const statusEl = card.querySelector('.q-status');
         const buttons = card.querySelectorAll('.opt-btn');
@@ -2239,6 +2403,7 @@
         if (status === 'ungraded') {
           statusEl.textContent = 'Không có đáp án in đậm';
           statusEl.className = 'q-status warn';
+          revealCardExplanation(card, question);
           return;
         }
 
@@ -2268,6 +2433,8 @@
             btn.classList.add('is-dimmed');
           }
         });
+
+        revealCardExplanation(card, question);
       }
 
       function renderQuiz(state, fallbackTitle) {

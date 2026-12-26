@@ -13,6 +13,7 @@ https://thanhnnguyenn912006.github.io/docx-quiz/
 
 - **Đọc trực tiếp `.docx` (offline 100%) và `.pdf` ngay trên trình duyệt:** Tự giải nén `.docx` bằng Web API có sẵn (`DecompressionStream`, `DOMParser`) không cần mạng; khi nạp `.pdf` sẽ tự tải `pdf.js` theo nhu cầu để đọc chữ và cắt hình minh họa ngay trên máy bạn. File của bạn **không bao giờ rời khỏi máy**.
 - **Nhận diện đáp án linh hoạt (in đậm, dấu `X`, hoặc dấu `*`):** Hỗ trợ đáp án đánh dấu bằng **chữ in đậm**, ký tự **`X`**, hoặc dấu **`*`** (như đề xuất từ EduQuiz) trước `A./B./C./D.`.
+- **Tự tách & ẩn hướng dẫn giải khi làm bài:** Tự động nhận diện các khối `HƯỚNG DẪN GIẢI CHI TIẾT:`, `Hướng dẫn giải:`, `Giải thích:`, `Lời giải:` (kể cả ảnh nằm trong lời giải), ẩn hoàn toàn lúc đang chọn đáp án để không bị lộ và tự hiện lại ngay sau khi bạn bấm chọn câu trả lời.
 - **Hiển thị hình ảnh nhúng trong đề:** Tự trích xuất ảnh trong `.docx` (`word/media/*`) và tự cắt hình minh họa từ trang `.pdf` (nén WebP/JPEG gọn nhẹ).
 - **Chịu được định dạng đề thi thực tế:** Hỗ trợ `Câu 1.`, `Câu 18:`, `Câu 79 (1.2đ) :`, phương án 1 cột hoặc **2 cột ngang (`A/B`, `C/D`)**, câu 3 hoặc 4+ lựa chọn, danh sách tự động mất chữ `A/B/C/D`, đề dài nhiều dòng, ngắt dòng mềm (`<w:br/>`), câu nằm trong bảng Word, tự lọc chân trang / `--- HẾT ---` của PDF, và ký tự `<` (`1<e< Phi(n)`, `<<<s`).
 - **Chấm đúng/sai ngay trên từng câu & tổng kết điểm:** Chọn đúng tô xanh; chọn sai tô đỏ và tự đánh dấu xanh đáp án đúng, kèm thanh tiến độ cố định. Khi làm xong tự tính **điểm thang 10** và **tỷ lệ %**.
